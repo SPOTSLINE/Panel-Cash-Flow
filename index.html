@@ -334,6 +334,35 @@ td.pg a{color:#8a8a8a}
 table.pr tr.pr.pagado td{background:rgba(46,160,90,.07)}
 table.pr tr.pr.pagado td.nom > a,table.pr tr.pr.pagado td.nom input.exn{text-decoration:line-through;text-decoration-color:rgba(255,255,255,.35)}
 .prk .k.pg .v{color:var(--pos)}
+/* v14: efectivo / banco + renglones a mano por rubro */
+table.pr td.pg{min-width:108px}
+table.pr td,table.pr th{padding:6px 5px}
+table.pr .regla{max-width:420px}
+table.pr td.nom{min-width:200px}
+.prmed{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;margin:-6px 0 16px}
+.prmed .mb{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;font-size:13px;color:var(--muted)}
+.prmed .mb .t{font-size:11px;letter-spacing:.06em;text-transform:uppercase;font-weight:800;color:#fff;min-width:120px}
+.prmed .mb b{color:var(--ink);font-variant-numeric:tabular-nums}
+.prmed .mb.mal{border-color:var(--neg)} .prmed .mb .neg{color:var(--neg)} .prmed .mb .pos{color:var(--pos)}
+table.pr td.md{white-space:nowrap;line-height:1.25}
+table.pr thead th.grp{text-align:center;border-bottom:1px solid #3a3a3a}
+table.pr thead th.sub{text-align:right}
+table.pr td.md{position:relative}
+table.pr td.md .mdt{position:absolute;left:8px;top:50%;transform:translateY(-50%);visibility:hidden;background:var(--surface);z-index:1}
+table.pr tr:hover td.md .mdt,table.pr td.md .mdt:focus{visibility:visible}
+table.pr tr.rub td.md .mdt{left:2px}
+body:has(#tab-presu:not(.hidden)) .wrap{max-width:1880px}
+table.pr input.md{width:114px;text-align:right;background:var(--bg);border:1px solid #2e2e2e;border-radius:6px;padding:4px 7px;font-variant-numeric:tabular-nums;font-size:13px;color:#7a7a7a}
+table.pr input.md.on{color:var(--ink);border-color:#3a3a3a}
+table.pr input.md.ef.on{border-color:#6b8f3a;color:#cde8a0}
+table.pr input.md:focus{border-color:var(--yellow);outline:none}
+table.pr .mdt{border:1px solid #3a3a3a;background:transparent;color:var(--muted);border-radius:6px;font-size:11px;padding:1px 6px;cursor:pointer;font-weight:700}
+table.pr .mdt.on{background:#2a2a2a;color:var(--ink)}
+table.pr .mdt.ef.on{background:#33421d;border-color:#6b8f3a;color:#cde8a0}
+table.pr .mdt:hover{color:var(--ink);border-color:var(--yellow)}
+table.pr tr.pr.ex select.excat{margin-top:4px;font-size:12px;color:#9a9a9a}
+table.pr tr.pr.man td:first-child{box-shadow:inset 4px 0 0 #e6b800}
+details.tg select.tgmed{background:var(--bg);border:1px solid #3a3a3a;border-radius:6px;padding:2px 5px;color:var(--ink);font-size:12px}
 
 .seg{flex-wrap:wrap;max-width:100%}
 input[type=checkbox]{accent-color:var(--yellow)}
@@ -1361,6 +1390,10 @@ const INFO = {
   prCuotaSel:{t:'Elegir cuotas', c:'Abrí "Elegir cuotas" en un plan o acreedor para tildar justo las cuotas que vas a pagar (no hace falta pagar todo lo adeudado). "A pagar" pasa a ser la suma de lo tildado. Aparecen las cuotas atrasadas, las que vencen en el período y hasta 3 próximas por si querés adelantar. En créditos y planes ARCA avisa cuántas quedarían impagas y si el plan se cae. Si escribís un monto a mano, se deja de usar la selección de cuotas.'},
   prTraer:{t:'Traer de la deuda', c:'Para pagar algo que todavía no vence en el período (por ejemplo una cuota de una desvinculación, un plan o un proveedor): tocá "+ Traer de la deuda" y tildá las cuotas, o tildá "Traer" en la solapa Detalle de deudas. Entran en su plan o acreedor con Sí y suman en "A pagar" (no en el Mínimo, porque son adelantos que elegiste). Se sacan destildándolas o con "sacar". Se guardan con el presupuesto; la deuda no cambia.'},
   prExtras:{t:'Egresos extra a mano', c:'Pagos que no están en ninguna hoja del Excel ni en los paneles: retiro de socios, moto, limpieza, panadería, etc. Concepto, empresa, monto y nota. Al escribir el concepto te sugiere los que ya usaste y, si ya lo cargaste antes, trae el último monto y empresa. Los que están en Sí suman en "A pagar" y en el "Mínimo" (porque los cargaste para pagarlos). Se guardan con el presupuesto; no cambian la deuda ni Caja y Bancos.'},
+  prEf:{t:'A pagar en efectivo', c:'Lo que de esta fila se paga en efectivo. A pagar = Banco + Efectivo: si cambiás un casillero, A pagar cambia (el otro queda igual). "todo" pasa la fila entera a ese lado. Lo que dejás todo en efectivo se recuerda para el próximo presupuesto (mismo plan/acreedor o mismo concepto a mano). En la fila del rubro, "todo" pasa el rubro entero.'},
+  prBco:{t:'A pagar por banco', c:'Lo que de esta fila se paga por banco (transferencia, débito, cheque). Por defecto todo arranca en Banco con el mínimo sugerido. A pagar = Banco + Efectivo: si cambiás un casillero, A pagar cambia (el otro queda igual). "todo" pasa la fila entera a banco.'},
+  prMedio:{t:'Efectivo y Banco', c:'Separa lo que tenés y lo que vas a pagar según el medio. Tengo en efectivo = cuentas de efectivo tildadas en "Con qué cuento" (cajas, rendiciones) + ingresos agregados marcados como Efectivo. Tengo en banco = bancos (saldo + acuerdo) + cheques de terceros + ingresos agregados marcados Banco + cobros esperados si los tildaste. A pagar = suma de las columnas Efectivo y Banco de la tabla. Así ves si alcanza el efectivo aunque el total cierre (o al revés).'},
+  prManRub:{t:'Renglones a mano en el rubro', c:'Pagos del rubro que no vienen del Excel (por ejemplo en Sueldos: la parte en efectivo, un adelanto, un premio). Se cargan con "+ Agregar a mano" al final del rubro abierto o desde "+ Egreso extra" eligiendo el rubro. Concepto, empresa, nota y monto; los que están en Sí suman en el rubro, en "A pagar" y en el "Mínimo". Se guardan con el presupuesto; no cambian la deuda ni Caja y Bancos.'},
   prPagado:{t:'Pagado', c:'A medida que pagás, tocá "Marcar pagado" en la fila: queda en verde con quién y cuándo, y se guarda solo (guarda todo el presupuesto). Toma el monto de "A pagar"; si pagaste menos, corregí el número y la fila muestra lo que falta. "deshacer" lo vuelve a pendiente. Arriba, "Pagado" suma lo marcado y "Queda por pagar" es A pagar − pagado. "Ocultar pagados" deja a la vista solo lo pendiente. Es un registro del presupuesto: no cambia la deuda ni Caja y Bancos (eso se sigue actualizando con el Excel).'},
   prSiNo:{t:'¿Pagar? Sí / No', c:'Sí: entra en el presupuesto (el mínimo; si el mínimo es 0, el total). No: queda en 0 sin borrar el monto. En la fila del rubro marca o desmarca todo el rubro. "Volver al mínimo" vuelve a las marcas de entrada.'},
   prApagar:{t:'A pagar', c:'Arranca en el mínimo. Se puede escribir otro monto en cada fila. "Pagar todo lo que vence" pone el total; "Volver al mínimo" lo reinicia.'},
@@ -1842,7 +1875,12 @@ function verGrupo(cat, emp, grupo){
    Clic en el título: ascendente / descendente. En tablas con grupos (empresa, rubro, subtotales)
    se ordena dentro de cada grupo. El orden elegido se mantiene cuando la tabla se vuelve a dibujar. */
 const ORDEN = {};
-function claveTabla(t){ const s=t.closest('section,dialog'); const ts=s?[...s.querySelectorAll('table')]:[t]; return (s?(s.id||'modal'):'x')+':'+ts.indexOf(t)+':'+(t.tHead?t.tHead.rows[0].cells.length:0); }
+// columnas "hoja" del encabezado (con rowspan/colspan); th._col = índice de columna o -1 si agrupa varias
+function hojasHead(t){ if(!t.tHead) return []; const rows=[...t.tHead.rows], grid=[];
+  rows.forEach((r,ri)=>{ grid[ri]=grid[ri]||[]; let c=0; [...r.cells].forEach(th=>{ while(grid[ri][c]) c++; const rs=th.rowSpan||1, cs=th.colSpan||1;
+    for(let a=0;a<rs;a++){ grid[ri+a]=grid[ri+a]||[]; for(let b=0;b<cs;b++) grid[ri+a][c+b]=th; } th._col = cs===1 ? c : -1; c+=cs; }); });
+  return grid[rows.length-1]||[]; }
+function claveTabla(t){ const s=t.closest('section,dialog'); const ts=s?[...s.querySelectorAll('table')]:[t]; return (s?(s.id||'modal'):'x')+':'+ts.indexOf(t)+':'+hojasHead(t).length; }
 function valorCelda(td){
   if(!td) return null;
   const pill = td.querySelector('.pill[class*=" l"]'); if(pill){ const m0=pill.className.match(/\bl(\d)\b/); if(m0) return +m0[1]; }
@@ -1858,7 +1896,8 @@ function valorCelda(td){
 const filaDato = tr => !tr.className || /\b(usd|pag|pr)\b/.test(tr.className);
 function aplicarOrden(t){
   const o = ORDEN[claveTabla(t)]; if(!o || !t.tBodies[0]) return;
-  [...t.tHead.rows[0].cells].forEach((th,i)=>{ if(i===o.col) th.dataset.ord=o.dir; else delete th.dataset.ord; });
+  const hojas = hojasHead(t), ncol = hojas.length;
+  [...t.tHead.querySelectorAll('th')].forEach(th=>{ if(th._col===o.col) th.dataset.ord=o.dir; else delete th.dataset.ord; });
   const tb = t.tBodies[0], filas = [...tb.rows];
   let tramo = [];
   const cmp = (a,b)=>{ const x=valorCelda(a.cells[o.col]), y=valorCelda(b.cells[o.col]);
@@ -1866,14 +1905,14 @@ function aplicarOrden(t){
     const r = (typeof x==='number' && typeof y==='number') ? x-y : String(x).localeCompare(String(y),'es',{numeric:true});
     return o.dir==='asc'? r : -r; };
   const volcar = ancla => { if(tramo.length>1){ const s=tramo.slice().sort(cmp); if(s.some((r,i)=>r!==tramo[i])) s.forEach(r=>tb.insertBefore(r, ancla)); } tramo = []; };
-  filas.forEach(tr=>{ if(filaDato(tr) && tr.cells.length===t.tHead.rows[0].cells.length) tramo.push(tr); else volcar(tr); });
+  filas.forEach(tr=>{ if(filaDato(tr) && tr.cells.length===ncol) tramo.push(tr); else volcar(tr); });
   volcar(null);
 }
 let ordenando = false;
 document.addEventListener('click', e=>{
   const th = e.target.closest('thead th'); if(!th) return;
   const t = th.closest('table'); if(!t || t.classList.contains('cf') || t.classList.contains('nosort')) return;
-  const k = claveTabla(t), col = th.cellIndex, prev = ORDEN[k];
+  hojasHead(t); const col = th._col; if(col==null || col<0) return; const k = claveTabla(t), prev = ORDEN[k];
   ORDEN[k] = {col, dir: prev && prev.col===col && prev.dir==='asc' ? 'desc' : 'asc'};
   ordenando = true; aplicarOrden(t); ordenando = false;
 });
@@ -1885,7 +1924,7 @@ OBS_ORDEN.observe(document.body, {childList:true, subtree:true});
 /* ====================== Presupuesto del día ======================
    Para un día (o varios): qué está atrasado, qué vence, cuánto es lo mínimo para no caer en
    situación límite, cuánto tengo y cuánto falta. "A pagar" arranca en el mínimo y se puede cambiar. */
-const PR = {desde:null, hasta:null, montos:{}, sel:{}, cuo:{}, cuoAb:{}, tengo:{}, tgMonto:{}, tgExtra:[], tgAbierto:false, cerrados:{}, guardado:null, traer:{}, egExtra:[], pag:{}, ocultarPag:false, _guardar:null};
+const PR = {desde:null, hasta:null, montos:{}, sel:{}, cuo:{}, cuoAb:{}, tengo:{}, tgMonto:{}, tgExtra:[], tgAbierto:false, cerrados:{}, guardado:null, traer:{}, egExtra:[], pag:{}, med:{}, ocultarPag:false, _guardar:null};
 const EX_SUGERIDOS = ['Retiro socios','Moto / mensajería','Limpieza','Panadería','Caja chica','Viáticos','Combustible','Librería'];
 // v12: clave estable de cada cuota/factura de egreso (rubro|empresa|grupo § detalle@vto@centavos) para "traerla" al presupuesto
 function asignarTk(){ const vistos={}; ITEMS.forEach(it=>{ if(it.tipo!=='egreso') return; const b=it.cat+'|'+it.emp+'|'+(it.grupo||'')+'§'+(it.det||'')+'@'+(it.vto||it.fp)+'@'+Math.round((it.monto||0)*100); vistos[b]=(vistos[b]||0)+1; it._tk=b+(vistos[b]>1?'#'+vistos[b]:''); }); }
@@ -1893,13 +1932,17 @@ function asignarTk(){ const vistos={}; ITEMS.forEach(it=>{ if(it.tipo!=='egreso'
 function presuInit(){
   if(!PR.desde){ PR.desde = st.hoy; PR.hasta = st.hoy; }
   if(PRESU_DB===null && CONECTADO){ PRESU_DB = undefined; cargarPresuDB().then(()=>{ const g=PRESU_DB[prClave()];
-    if(g && !Object.keys(PR.montos).length){ const t={...PR.traer}, ex=PR.egExtra.slice(); cargarGuardado(g); Object.assign(PR.traer,t); ex.forEach(e=>{ if(!PR.egExtra.some(z=>z.id===e.id)) PR.egExtra.push(e); }); }
+    if(g && !Object.keys(PR.montos).length){ const t={...PR.traer}, ex=PR.egExtra.slice(), md={...PR.med}; cargarGuardado(g); Object.assign(PR.traer,t); Object.assign(PR.med,md); ex.forEach(e=>{ if(!PR.egExtra.some(z=>z.id===e.id)) PR.egExtra.push(e); }); }
     PR.guardado=g||null; if(st.tab==='presu') renderPresu(); else if(st.tab==='det') renderDet(); }); }
 }
 function deudaTraible(it){ return it.tipo==='egreso' && empOk(it) && isPend(it) && !planMuerto(it) && !(it.proyectado && !st.proy) && (it.vto||it.fp); }
-function conceptosUsados(){ const m = new Map(); const add=(x,en)=>{ const n=(x.nom||'').trim(); if(!n) return; const p=m.get(n.toLowerCase()); if(!p || (en||'')>=(p.en||'')) m.set(n.toLowerCase(), {nom:n, monto:x.monto, emp:x.emp, en:en||''}); };
-  Object.values(PRESU_DB||{}).forEach(g=>(g&&g.egExtra||[]).forEach(x=>add(x, g.en)));
+function conceptosUsados(){ const m = new Map(); const add=(x,en)=>{ const n=(x.nom||'').trim(); if(!n) return; const p=m.get(n.toLowerCase()); if(!p || (en||'')>=(p.en||'')) m.set(n.toLowerCase(), {nom:n, monto:x.monto, emp:x.emp, med:x.med, en:en||''}); };
+  Object.values(PRESU_DB||{}).forEach(g=>(g&&g.egExtra||[]).forEach(x=>add({...x, med:g.med?g.med['ex|'+x.id]:undefined}, g.en)));
   return m; }
+// v14: efectivo / banco. PR.med[k] = 'ef' (todo efectivo) | 'bco' (todo banco, por defecto) | número (parte en efectivo; el resto banco)
+function medDefault(k){ let best=null; Object.values(PRESU_DB||{}).forEach(g=>{ if(g && g.med && g.med[k]!=null && (!best || (g.en||'')>(best.en||''))) best={v:g.med[k], en:g.en||''}; }); return best && best.v==='ef' ? 'ef' : 'bco'; }
+function partir(k, ap){ ap = Math.max(+ap||0, 0); const m = (k in PR.med) ? PR.med[k] : medDefault(k);
+  const ef = m==='ef' ? ap : m==='bco' ? 0 : Math.min(Math.max(+m||0,0), ap); return {ef, bco:Math.max(ap-ef,0), m}; }
 const ROW_PRESU = 'presupuestos_v1';
 let PRESU_DB = null;
 function prClave(){ return PR.desde+'_'+PR.hasta+'_'+st.emp; }
@@ -1981,6 +2024,7 @@ function tengoLineas(cobros){
   });
   PR.tgExtra.forEach((x,i)=>L.push({k:'x|'+x.id, emp:'Agregado en el presupuesto', nom:x.nom||'Ingreso', tipo:'Agregado', det:'', org:{txt:'cargado acá'+(x.por?' por '+x.por:''), man:true}, monto:x.monto||0, def:true, extra:x}));
   L.push({k:'cobros', emp:'', nom:'Cobros esperados hasta el '+fdate(PR.hasta), tipo:'Proyección', det:'', org:{txt:'panel de Cobranzas · sirve para proyectar, no para ejecutar'}, monto:cobros, def:false});
+  L.forEach(l=>{ l.med = l.extra ? (l.extra.med==='bco'?'bco':'ef') : l.tipo==='Efectivo' ? 'ef' : 'bco'; });
   L.forEach(l=>{ l.on = (l.k in PR.tengo) ? PR.tengo[l.k] : l.def; l.orig = l.monto; if(!l.extra && l.k!=='cobros' && (l.k in PR.tgMonto)){ l.monto = PR.tgMonto[l.k]; l.aj = true; } });
   return L;
 }
@@ -2006,12 +2050,16 @@ function renderPresu(){
   const el = document.getElementById('tab-presu');
   presuInit();
   const grupos = presuGrupos();
-  const EX = PR.egExtra, exOn = EX.filter(x=>x.si!==false), exAp = exOn.reduce((s,x)=>s+(+x.monto||0),0), exTot = EX.reduce((s,x)=>s+(+x.monto||0),0);
+  const EXALL = PR.egExtra, exOn = EXALL.filter(x=>x.si!==false), exAp = exOn.reduce((s,x)=>s+(+x.monto||0),0), exTot = EXALL.reduce((s,x)=>s+(+x.monto||0),0);
+  // v14: los renglones a mano pueden ir en un rubro (x.cat); sin rubro quedan en "Extras a mano"
+  const EX = EXALL.filter(x=>!x.cat || !EGR_ORDEN.includes(x.cat)), EX0on = EX.filter(x=>x.si!==false), EX0ap = EX0on.reduce((s,x)=>s+(+x.monto||0),0), EX0tot = EX.reduce((s,x)=>s+(+x.monto||0),0);
+  const exDe = c => EXALL.filter(x=>x.cat===c);
   const empsEx = empsSel();
   const disp = dispSel(); const d0 = disp? disp.monto : 0;
   const cobros = ITEMS.filter(it=>it.tipo==='ingreso' && empOk(it) && isPend(it) && (!it.proyectado || st.proy) && it.fp>=st.hoy && it.fp<=PR.hasta).reduce((s,i)=>s+i.monto,0);
   const TL = tengoLineas(cobros);
   const tengo = TL.filter(l=>l.on).reduce((s,l)=>s+l.monto,0);
+  const tgEf = TL.filter(l=>l.on && l.med==='ef').reduce((s,l)=>s+l.monto,0), tgBco = tengo - tgEf;
   const cobOn = TL.find(l=>l.k==='cobros').on;
   const dispOn = TL.filter(l=>l.on && l.k!=='cobros').reduce((s,l)=>s+l.monto,0);
   const S = f => grupos.reduce((s,x)=>s+f(x),0);
@@ -2028,6 +2076,20 @@ function renderPresu(){
     return `<td class="pg"><span class="ok">✓</span> <input class="pgm" data-pgm="${esc(k)}" inputmode="decimal" value="${fmtIn(+r.m||0)}" ${PERM.editar?'':'disabled'} aria-label="Pagado">${falta>0.5?`<br><span class="q">falta ${money(falta)}</span>`:''}<br><span class="who">${esc(r.por||'')} ${r.en?new Date(r.en).toLocaleString('es-AR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}</span>${PERM.editar?` · <a href="#" data-pgdes="${esc(k)}">deshacer</a>`:''}</td>`; };
   const esPag = (k, apv)=> PR.pag[k] && (+PR.pag[k].m||0) >= apv-0.5;
   const res = tengo - ap, resMin = tengo - min;
+  // v14: cuánto sale en efectivo y cuánto por banco
+  const filasMed = grupos.filter(x=>x.si && x.apagar>0).map(x=>({k:x.k, ap:x.apagar})).concat(exOn.filter(x=>+x.monto>0).map(x=>({k:'ex|'+x.id, ap:+x.monto})));
+  const apEf = filasMed.reduce((s,f)=>s+partir(f.k,f.ap).ef,0), apBco = ap - apEf;
+  // v14b: A pagar = Banco + Efectivo, dos columnas bajo "A pagar"
+  const medCeldas = (k, apv, on, chg)=>{ if(!on) return '<td class="n md">—</td><td class="n md">—</td>'; const p = partir(k, apv), ed = PERM.editar ? '' : 'disabled';
+    const lado = (l, v, otro)=>`<td class="n md">${otro>0.5&&v<0.5&&PERM.editar?`<button class="mdt" type="button" data-mdall="${l}" data-mdk="${esc(k)}" title="Pasar todo a ${l==='ef'?'efectivo':'banco'}">todo</button>`:''}<input class="ap md ${l} ${v>0.5?'on':''} ${chg?'chg':''}" data-mdk="${esc(k)}" data-md="${l}" data-ef="${p.ef}" data-bco="${p.bco}" data-apv="${apv}" inputmode="decimal" value="${fmtIn(v)}" ${ed} aria-label="A pagar ${l==='ef'?'en efectivo':'por banco'}"></td>`;
+    return lado('bco', p.bco, p.ef) + lado('ef', p.ef, p.bco); };
+  const medRubro = (filas, rk, vacio)=>{ if(!filas.length) return `<td class="n md">${vacio||''}</td><td class="n md"></td>`; const ef = filas.reduce((s,f)=>s+partir(f.k,f.ap).ef,0), bc = filas.reduce((s,f)=>s+f.ap,0)-ef;
+    const lado = (l, v, otro)=>`<td class="n md">${otro>0.5&&PERM.editar?`<button class="mdt" type="button" data-mdrub="${l}" data-rk="${esc(rk)}" title="Todo el rubro ${l==='ef'?'en efectivo':'por banco'}">todo</button>`:''}${money(v)}</td>`;
+    return lado('bco', bc, ef) + lado('ef', ef, bc); };
+  const filasDeRub = c => (c==='__ex' ? EX0on.filter(x=>+x.monto>0).map(x=>({k:'ex|'+x.id, ap:+x.monto}))
+    : (porCatG[c]||[]).filter(x=>x.si && x.apagar>0).map(x=>({k:x.k, ap:x.apagar})).concat(exDe(c).filter(x=>x.si!==false && +x.monto>0).map(x=>({k:'ex|'+x.id, ap:+x.monto}))));
+  const porCatG = {}; grupos.forEach(x=>{ (porCatG[x.cat]=porCatG[x.cat]||[]).push(x); });
+  const mb = (cls, tit, tg, apv)=>{ const r = tg - apv; return `<div class="mb ${r<-0.5?'mal':''}"><span class="t">${tit}</span><span>Tengo <b>${millS(tg)}</b></span><span>A pagar <b>${millS(apv)}</b></span><span class="${r<-0.5?'neg':'pos'}">${r<-0.5?'Falta':'Sobra'} <b class="${r<-0.5?'neg':'pos'}">${millS(Math.abs(r))}</b></span></div>`; };
   const rango = PR.desde===PR.hasta ? fdate(PR.desde) : fdate(PR.desde)+' al '+fdate(PR.hasta);
   const viernes = (()=>{ let f=st.hoy; while(D(f).getUTCDay()!==5) f=addDays(f,1); return f; })();
   const g = PR.guardado;
@@ -2045,7 +2107,7 @@ function renderPresu(){
   </div>
   ${g?`<p class="hint" style="margin-top:-6px">Presupuesto guardado por ${esc(g.por||'—')} el ${esc(new Date(g.en).toLocaleString('es-AR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))}.</p>`:''}
   <div class="prk">
-    <div class="k"><div class="t">Tengo${ii('prTengo')}</div><div class="v ${tengo<0?'neg':''}">${millS(tengo)}</div><div class="s">${Math.abs(dispOn-d0)>1?'Saldos del día '+millS(dispOn):'Disponible '+millS(d0)}${cobOn?' + cobros '+millS(cobros):' · sin cobros esperados'}</div></div>
+    <div class="k"><div class="t">Tengo${ii('prTengo')}</div><div class="v ${tengo<0?'neg':''}">${millS(tengo)}</div><div class="s">${Math.abs(dispOn-d0)>1?'Saldos del día '+millS(dispOn):'Disponible '+millS(d0)}${cobOn?' + cobros '+millS(cobros):' · sin cobros esperados'}<br>Ef ${chicoS(tgEf)} · Bco ${chicoS(tgBco)}</div></div>
     <div class="k"><div class="t">Atrasado${ii('prAtr')}</div><div class="v neg">${millS(atr)}</div><div class="s">impago antes del ${fdate(PR.desde).slice(0,5)}</div></div>
     <div class="k"><div class="t">Vence ${PR.desde===PR.hasta?'ese día':'en el período'}${ii('prVence')}</div><div class="v">${millS(per)}</div><div class="s">${rango}</div></div>
     <div class="k"><div class="t">Mínimo a pagar${ii('prMinimo')}</div><div class="v">${millS(min)}</div><div class="s">para no caer en límite + obligatorios</div></div>
@@ -2053,45 +2115,57 @@ function renderPresu(){
     <div class="k pg"><div class="t">Pagado${ii('prPagado')}</div><div class="v">${millS(pagado)}</div><div class="s">${nPag} de ${filasAp.length} filas · queda por pagar <b>${chicoS(quedaPag)}</b>${nPend?' ('+nPend+')':''}</div></div>
     <div class="k ${res<0?'mal':'bien'}"><div class="t">${res<0?'Falta':'Sobra'}${ii('prFalta')}</div><div class="v">${millS(Math.abs(res))}</div><div class="s">Con el mínimo: ${resMin<0?'falta '+millS(-resMin):'sobra '+millS(resMin)}</div></div>
   </div>
+  <div class="prmed">${mb('ef','Efectivo'+ii('prMedio'), tgEf, apEf)}${mb('bco','Banco y cheques'+ii('prMedio'), tgBco, apBco)}</div>
   <details class="tg" id="prTg" ${PR.tgAbierto?'open':''}><summary>Con qué cuento para pagar: ${millS(tengo)} <span class="hint">(${TL.filter(l=>l.on).length} de ${TL.length} tildados · tocá para elegir)</span>${ii('prTengoSel')}</summary>
   <table class="nosort"><thead><tr><th></th><th>Cuenta</th><th>Tipo</th><th>De dónde sale${ii('prOrigen')}</th><th class="n">Monto (editable)</th></tr></thead><tbody>
   ${(()=>{ let o='', ue=null; TL.forEach(l=>{ if(l.emp!==ue){ ue=l.emp; o+=`<tr class="emp"><td></td><td colspan="4">${l.emp?esc(l.emp):'Proyección'}</td></tr>`; }
     const nom = l.extra ? `<input class="tgn" data-xid="${esc(l.extra.id)}" value="${esc(l.extra.nom||'')}" placeholder="Concepto (ej. efectivo que entró)">` : esc(l.nom);
     const edit = l.k!=='cobros';
-    o+=`<tr class="${l.on?'':'off'}"><td><input type="checkbox" data-tk="${esc(l.k)}" ${l.on?'checked':''} aria-label="Contar ${esc(l.nom)}"></td><td>${nom}</td><td>${esc(l.tipo)}</td><td class="hint">${l.det?esc(l.det)+'<br>':''}<span class="${l.org&&l.org.falta?'neg':l.org&&l.org.man?'orgm':''}">${esc(l.org?l.org.txt:'')}</span>${l.aj?`<br><b class="orgaj">Ajustado en el presupuesto (Caja y Bancos dice ${money(l.orig)})</b> <a href="#" data-tdes="${esc(l.k)}">deshacer</a>`:''}</td><td class="n">${edit?`<input class="tgm ${l.aj||l.extra?'chg':''}" data-tm="${esc(l.k)}" inputmode="decimal" value="${fmtIn(l.monto)}" aria-label="Monto ${esc(l.nom)}">`:money(l.monto)}${l.extra?` <button class="btn" type="button" data-xdel="${esc(l.extra.id)}" title="Quitar">✕</button>`:''}</td></tr>`; }); return o; })()}
+    o+=`<tr class="${l.on?'':'off'}"><td><input type="checkbox" data-tk="${esc(l.k)}" ${l.on?'checked':''} aria-label="Contar ${esc(l.nom)}"></td><td>${nom}</td><td>${l.extra?`<select class="tgmed" data-xmed="${esc(l.extra.id)}" aria-label="Medio"><option value="ef" ${l.med==='ef'?'selected':''}>Efectivo</option><option value="bco" ${l.med==='bco'?'selected':''}>Banco</option></select>`:esc(l.tipo)}</td><td class="hint">${l.det?esc(l.det)+'<br>':''}<span class="${l.org&&l.org.falta?'neg':l.org&&l.org.man?'orgm':''}">${esc(l.org?l.org.txt:'')}</span>${l.aj?`<br><b class="orgaj">Ajustado en el presupuesto (Caja y Bancos dice ${money(l.orig)})</b> <a href="#" data-tdes="${esc(l.k)}">deshacer</a>`:''}</td><td class="n">${edit?`<input class="tgm ${l.aj||l.extra?'chg':''}" data-tm="${esc(l.k)}" inputmode="decimal" value="${fmtIn(l.monto)}" aria-label="Monto ${esc(l.nom)}">`:money(l.monto)}${l.extra?` <button class="btn" type="button" data-xdel="${esc(l.extra.id)}" title="Quitar">✕</button>`:''}</td></tr>`; }); return o; })()}
   <tr class="tot"><td></td><td colspan="3"><button class="btn" type="button" id="tgTodo">Tildar todo menos cobros</button> <button class="btn" type="button" id="tgNada">Destildar todo</button> <button class="btn primary" type="button" id="tgAdd">+ Agregar ingreso (efectivo que entró, etc.)</button></td><td class="n"><b>${money(tengo)}</b></td></tr>
   </tbody></table></details>`;
   // tabla por rubro
   const porCat = {}; grupos.forEach(x=>{ (porCat[x.cat]=porCat[x.cat]||[]).push(x); });
-  const cats = Object.keys(porCat).sort((a,b)=>Math.min(...porCat[a].map(x=>x.niv))-Math.min(...porCat[b].map(x=>x.niv)) || EGR_ORDEN.indexOf(a)-EGR_ORDEN.indexOf(b));
-  h += `<div class="tw"><table class="pr"><thead><tr><th>Rubro / plan · acreedor${ii('prRegla')}</th><th>Empresa</th><th>Prioridad${ii('prioridad')}</th><th class="n">Atrasado${ii('prAtr')}</th><th class="n">Vence${ii('prVence')}</th><th class="n">Total${ii('prTotal')}</th><th class="n">Cuotas${ii('prCuotas')}</th><th class="n">Mínimo${ii('prMinimo')}</th><th>¿Pagar?${ii('prSiNo')}</th><th class="n">A pagar${ii('prApagar')}</th><th>Pagado${ii('prPagado')}</th></tr></thead><tbody>`;
+  EXALL.forEach(x=>{ if(x.cat && EGR_ORDEN.includes(x.cat) && !porCat[x.cat]) porCat[x.cat]=[]; });
+  const nivCat = c => porCat[c].length ? Math.min(...porCat[c].map(x=>x.niv)) : (BASE[c] ?? 4);
+  const cats = Object.keys(porCat).sort((a,b)=>nivCat(a)-nivCat(b) || EGR_ORDEN.indexOf(a)-EGR_ORDEN.indexOf(b));
+  h += `<div class="tw"><table class="pr"><thead><tr><th rowspan="2">Rubro / plan · acreedor${ii('prRegla')}</th><th rowspan="2">Empresa</th><th rowspan="2">Prioridad${ii('prioridad')}</th><th rowspan="2" class="n">Atrasado${ii('prAtr')}</th><th rowspan="2" class="n">Vence${ii('prVence')}</th><th rowspan="2" class="n">Total${ii('prTotal')}</th><th rowspan="2" class="n">Cuotas${ii('prCuotas')}</th><th rowspan="2" class="n">Mínimo${ii('prMinimo')}</th><th rowspan="2">¿Pagar?${ii('prSiNo')}</th><th colspan="2" class="grp">A pagar${ii('prApagar')}</th><th rowspan="2">Pagado${ii('prPagado')}</th></tr>
+    <tr><th class="n sub">Banco${ii('prBco')}</th><th class="n sub">Efectivo${ii('prEf')}</th></tr></thead><tbody>`;
+  const dlCats = ['', ...EGR_ORDEN];
+  // fila de un renglón a mano (en Extras a mano o dentro de un rubro)
+  const exFila = (x, enRub)=>{ const on = x.si!==false, kx='ex|'+x.id;
+    if(PR.ocultarPag && on && esPag(kx, +x.monto||0)) return '';
+    return `<tr class="pr ex ${enRub?'man':''} ${on?'':'off'} ${on&&esPag(kx,+x.monto||0)?'pagado':''}"><td class="nom"><input class="exn" list="exSug" data-exid="${esc(x.id)}" data-f="nom" value="${esc(x.nom||'')}" placeholder="${enRub?'Concepto (ej. '+esc(enRub==='Sueldos'?'Sueldos en efectivo':'a mano')+')':'Concepto (ej. Panadería)'}"><input class="exo" data-exid="${esc(x.id)}" data-f="nota" value="${esc(x.nota||'')}" placeholder="Nota (opcional)"><select class="excat" data-exid="${esc(x.id)}" data-f="cat" aria-label="Rubro">${dlCats.map(c=>`<option value="${esc(c)}" ${(x.cat||'')===c?'selected':''}>${c?'Rubro: '+esc(c):'Rubro: Extras a mano'}</option>`).join('')}</select><div class="regla">Cargado a mano${x.por?' por '+esc(x.por):''} · <button class="btn rm" type="button" data-exdel="${esc(x.id)}" title="Quitar este renglón">✕ quitar</button></div></td>
+      <td><select data-exid="${esc(x.id)}" data-f="emp">${[...new Set([...empsEx, x.emp].filter(Boolean))].map(e=>`<option ${e===x.emp?'selected':''}>${esc(e)}</option>`).join('')}</select></td>
+      <td><span class="pill man">Manual</span></td><td class="n">—</td><td class="n">—</td><td class="n">${money(+x.monto||0)}</td><td class="n">—</td><td class="n">${on&&x.monto?money(+x.monto):'—'}</td>
+      <td><span class="sn" data-exsn="${esc(x.id)}"><button type="button" class="si ${on?'on':''}" data-v="1">Sí</button><button type="button" class="no ${on?'':'on'}" data-v="0">No</button></span></td>
+      ${medCeldas(kx, +x.monto||0, on, false)}${pgCelda(kx, +x.monto||0, on)}</tr>`; };
   { const exAb = !PR.cerrados['__ex'];
     const dl = [...new Set([...[...conceptosUsados().values()].map(c=>c.nom), ...EX_SUGERIDOS])];
-    h += `<tr class="rub ex" data-rub="__ex"><td>${exAb?'▾':'▸'} Extras a mano${ii('prExtras')} <span class="hint">(${EX.length}) socios, moto, limpieza, panadería…</span></td><td></td><td><span class="pill man">Manual</span></td><td></td><td></td><td class="n">${EX.length?money(exTot):''}</td><td></td><td class="n">${exAp?money(exAp):''}</td><td>${EX.length?(()=>{ const nsi=exOn.length; return `<span class="sn ${nsi&&nsi<EX.length?'mix':''}" data-exrub="1"><button type="button" class="si ${nsi===EX.length?'on':''}" data-v="1">Sí</button><button type="button" class="no ${nsi===0?'on':''}" data-v="0">No</button></span>`; })():''}</td><td class="n">${EX.length?money(exAp):`<button class="btn" type="button" id="prExAdd">+ Agregar</button>`}</td><td class="pg">${(()=>{ const pg=exOn.reduce((s,x)=>s+Math.min(pgDe('ex|'+x.id),+x.monto||0),0); return pg?`<span class="ok">${money(pg)}</span>`:''; })()}</td></tr>`;
+    h += `<tr class="rub ex" data-rub="__ex"><td>${exAb?'▾':'▸'} Extras a mano${ii('prExtras')} <span class="hint">(${EX.length}) socios, moto, limpieza, panadería…</span></td><td></td><td><span class="pill man">Manual</span></td><td></td><td></td><td class="n">${EX.length?money(EX0tot):''}</td><td></td><td class="n">${EX0ap?money(EX0ap):''}</td><td>${EX.length?(()=>{ const nsi=EX0on.length; return `<span class="sn ${nsi&&nsi<EX.length?'mix':''}" data-exrub="1"><button type="button" class="si ${nsi===EX.length?'on':''}" data-v="1">Sí</button><button type="button" class="no ${nsi===0?'on':''}" data-v="0">No</button></span>`; })():''}</td>${medRubro(filasDeRub('__ex'),'__ex', EX.length?'':`<button class="btn" type="button" id="prExAdd">+ Agregar</button>`)}<td class="pg">${(()=>{ const pg=EX0on.reduce((s,x)=>s+Math.min(pgDe('ex|'+x.id),+x.monto||0),0); return pg?`<span class="ok">${money(pg)}</span>`:''; })()}</td></tr>`;
     if(exAb){
-      EX.forEach(x=>{ const on = x.si!==false, kx='ex|'+x.id;
-        if(PR.ocultarPag && on && esPag(kx, +x.monto||0)) return;
-        h += `<tr class="pr ex ${on?'':'off'} ${on&&esPag(kx,+x.monto||0)?'pagado':''}"><td class="nom"><input class="exn" list="exSug" data-exid="${esc(x.id)}" data-f="nom" value="${esc(x.nom||'')}" placeholder="Concepto (ej. Panadería)"><input class="exo" data-exid="${esc(x.id)}" data-f="nota" value="${esc(x.nota||'')}" placeholder="Nota (opcional)"><div class="regla">Cargado a mano${x.por?' por '+esc(x.por):''}</div></td>
-          <td><select data-exid="${esc(x.id)}" data-f="emp">${[...new Set([...empsEx, x.emp].filter(Boolean))].map(e=>`<option ${e===x.emp?'selected':''}>${esc(e)}</option>`).join('')}</select></td>
-          <td><span class="pill man">Manual</span></td><td class="n">—</td><td class="n">—</td><td class="n">${money(+x.monto||0)}</td><td class="n">—</td><td class="n">${on&&x.monto?money(+x.monto):'—'}</td>
-          <td><span class="sn" data-exsn="${esc(x.id)}"><button type="button" class="si ${on?'on':''}" data-v="1">Sí</button><button type="button" class="no ${on?'':'on'}" data-v="0">No</button></span></td>
-          <td class="n"><input class="ap exm ${on?'chg':''}" data-exid="${esc(x.id)}" data-f="monto" inputmode="decimal" value="${fmtIn(+x.monto||0)}" aria-label="Monto ${esc(x.nom||'extra')}"><button class="btn rm" type="button" data-exdel="${esc(x.id)}" title="Quitar">✕</button></td>${pgCelda(kx, +x.monto||0, on)}</tr>`; });
-      if(EX.length) h += `<tr class="pr ex"><td colspan="11"><button class="btn" type="button" id="prExAdd">+ Agregar otro egreso extra</button></td></tr>`;
+      EX.forEach(x=>{ h += exFila(x, ''); });
+      if(EX.length) h += `<tr class="pr ex"><td colspan="12"><button class="btn" type="button" id="prExAdd">+ Agregar otro egreso extra</button></td></tr>`;
     }
     h += `<datalist id="exSug">${dl.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`;
   }
+  const fTot = x=>x.tot, fMin = x=>x.min, fAp = x=>x.apagar;
   cats.forEach(c=>{
-    const xs = porCat[c], abierto = !(c in PR.cerrados ? PR.cerrados[c] : !xs.some(x=>x.min>0 || x.tra>0));
-    const s = f => xs.reduce((a,x)=>a+f(x),0), nmin = Math.min(...xs.map(x=>x.niv));
-    h += `<tr class="rub" data-rub="${esc(c)}"><td>${abierto?'▾':'▸'} ${esc(c)}${iiCat(c)} <span class="hint">(${xs.length})</span></td><td></td><td><span class="pill l${nmin}">${NIVELES[nmin].nombre}</span></td><td class="n">${money(s(x=>x.atr))}</td><td class="n">${money(s(x=>x.per))}</td><td class="n">${money(s(x=>x.tot))}</td><td></td><td class="n">${money(s(x=>x.min))}</td><td>${(()=>{ const nsi=xs.filter(x=>x.si).length; return `<span class="sn ${nsi&&nsi<xs.length?'mix':''}" data-rubsn="${esc(c)}"><button type="button" class="si ${nsi===xs.length?'on':''}" data-v="1" title="Pagar todo el rubro">Sí</button><button type="button" class="no ${nsi===0?'on':''}" data-v="0" title="No pagar nada del rubro">No</button></span>`; })()}</td><td class="n">${money(s(x=>x.apagar))}</td><td class="pg">${(()=>{ const pg=s(x=>x.si?Math.min(pgDe(x.k),x.apagar):0), ap0=s(x=>x.apagar); return pg?`<span class="ok">${money(pg)}</span>${ap0-pg>0.5?` <span class="q">falta ${money(ap0-pg)}</span>`:''}`:''; })()}</td></tr>`;
+    const xs = porCat[c], mx = exDe(c), mxOn = mx.filter(x=>x.si!==false), abierto = !(c in PR.cerrados ? PR.cerrados[c] : !(mx.length || xs.some(x=>x.min>0 || x.tra>0)));
+    const s0 = f => xs.reduce((a,x)=>a+f(x),0), nmin = nivCat(c);
+    const mTot = mx.reduce((a,x)=>a+(+x.monto||0),0), mOn = mxOn.reduce((a,x)=>a+(+x.monto||0),0);
+    const s = f => s0(f) + (f===fTot ? mTot : (f===fMin || f===fAp) ? mOn : 0);
+    h += `<tr class="rub" data-rub="${esc(c)}"><td>${abierto?'▾':'▸'} ${esc(c)}${iiCat(c)} <span class="hint">(${xs.length}${mx.length?' + '+mx.length+' a mano':''})</span></td><td></td><td><span class="pill l${nmin}">${NIVELES[nmin].nombre}</span></td><td class="n">${money(s(x=>x.atr))}</td><td class="n">${money(s(x=>x.per))}</td><td class="n">${money(s(fTot))}</td><td></td><td class="n">${money(s(fMin))}</td><td>${(()=>{ const nT=xs.length+mx.length, nsi=xs.filter(x=>x.si).length+mxOn.length; return `<span class="sn ${nsi&&nsi<nT?'mix':''}" data-rubsn="${esc(c)}"><button type="button" class="si ${nsi===nT?'on':''}" data-v="1" title="Pagar todo el rubro">Sí</button><button type="button" class="no ${nsi===0?'on':''}" data-v="0" title="No pagar nada del rubro">No</button></span>`; })()}</td>${medRubro(filasDeRub(c), c)}<td class="pg">${(()=>{ const pg=s(x=>x.si?Math.min(pgDe(x.k),x.apagar):0)+mxOn.reduce((a,x)=>a+Math.min(pgDe('ex|'+x.id),+x.monto||0),0), ap0=s(fAp); return pg?`<span class="ok">${money(pg)}</span>${ap0-pg>0.5?` <span class="q">falta ${money(ap0-pg)}</span>`:''}`:''; })()}</td></tr>`;
     if(abierto) xs.sort((a,b)=>a.niv-b.niv || b.min-a.min || b.tot-a.tot).forEach(x=>{
       if(PR.ocultarPag && x.si && x.apagar>0 && esPag(x.k, x.apagar)) return;
       const cuo = x.lim ? `<span class="cuo ${x.cuotas>=x.lim?'lim':x.cuotas===x.lim-1?'casi':''}">${x.cuotas} de ${x.lim}</span>` : '—';
-      h += `<tr class="pr ${x.si?'':'off'} ${x.si&&x.apagar>0&&esPag(x.k,x.apagar)?'pagado':''}"><td class="nom">${x.sint?esc(x.grupo):lnk(x.cat,x.emp,x.grupo,esc(x.grupo||'—'))}<div class="regla">${esc(x.regla)}</div>${cuoHtml(x)}</td><td>${esc(x.emp)}</td><td><span class="pill l${x.niv}">${NIVELES[x.niv].nombre}</span></td><td class="n ${x.atr?'neg':''}">${x.atr?money(x.atr):'—'}</td><td class="n">${x.per?money(x.per):'—'}</td><td class="n">${money(x.tot)}</td><td class="n">${cuo}</td><td class="n">${x.min?money(x.min):'—'}</td><td><span class="sn" data-k="${esc(x.k)}"><button type="button" class="si ${x.si?'on':''}" data-v="1">Sí</button><button type="button" class="no ${x.si?'':'on'}" data-v="0">No</button></span></td><td class="n"><input class="ap ${x.k in PR.montos?'chg':''}" data-k="${esc(x.k)}" inputmode="decimal" value="${fmtIn(x.apagar)}" ${x.si?'':'disabled'} aria-label="A pagar ${esc(x.grupo)}"></td>${pgCelda(x.k, x.apagar, x.si)}</tr>`;
+      h += `<tr class="pr ${x.si?'':'off'} ${x.si&&x.apagar>0&&esPag(x.k,x.apagar)?'pagado':''}"><td class="nom">${x.sint?esc(x.grupo):lnk(x.cat,x.emp,x.grupo,esc(x.grupo||'—'))}<div class="regla">${esc(x.regla)}</div>${cuoHtml(x)}</td><td>${esc(x.emp)}</td><td><span class="pill l${x.niv}">${NIVELES[x.niv].nombre}</span></td><td class="n ${x.atr?'neg':''}">${x.atr?money(x.atr):'—'}</td><td class="n">${x.per?money(x.per):'—'}</td><td class="n">${money(x.tot)}</td><td class="n">${cuo}</td><td class="n">${x.min?money(x.min):'—'}</td><td><span class="sn" data-k="${esc(x.k)}"><button type="button" class="si ${x.si?'on':''}" data-v="1">Sí</button><button type="button" class="no ${x.si?'':'on'}" data-v="0">No</button></span></td>${medCeldas(x.k, x.apagar, x.si, x.k in PR.montos)}${pgCelda(x.k, x.apagar, x.si)}</tr>`;
     });
+    if(abierto){ mx.forEach(x=>{ h += exFila(x, c); });
+      if(PERM.editar) h += `<tr class="pr ex man"><td colspan="12"><button class="btn" type="button" data-exaddcat="${esc(c)}">+ Agregar a mano en ${esc(c)}</button>${ii('prManRub')}</td></tr>`; }
   });
-  if(!cats.length) h += `<tr><td colspan="11">No hay obligaciones pendientes hasta el ${fdate(PR.hasta)}.</td></tr>`;
-  h += `<tr class="tot"><td>Total</td><td></td><td></td><td class="n">${money(atr)}</td><td class="n">${money(per)}</td><td class="n">${money(atr+per+tra+exTot)}</td><td></td><td class="n">${money(min)}</td><td class="hint">${grupos.filter(x=>x.si).length+exOn.length} de ${grupos.length+EX.length} en Sí</td><td class="n">${money(ap)}</td><td class="pg"><span class="ok">${money(pagado)}</span>${quedaPag>0.5?`<br><span class="q">queda ${money(quedaPag)}</span>`:''}</td></tr>`;
+  if(!cats.length) h += `<tr><td colspan="12">No hay obligaciones pendientes hasta el ${fdate(PR.hasta)}.</td></tr>`;
+  h += `<tr class="tot"><td>Total</td><td></td><td></td><td class="n">${money(atr)}</td><td class="n">${money(per)}</td><td class="n">${money(atr+per+tra+exTot)}</td><td></td><td class="n">${money(min)}</td><td class="hint">${grupos.filter(x=>x.si).length+exOn.length} de ${grupos.length+EXALL.length} en Sí</td><td class="n md">${money(apBco)}</td><td class="n md">${money(apEf)}</td><td class="pg"><span class="ok">${money(pagado)}</span>${quedaPag>0.5?`<br><span class="q">queda ${money(quedaPag)}</span>`:''}</td></tr>`;
   h += `</tbody></table></div><p class="hint">Tocá un rubro para abrirlo o cerrarlo; tocá un plan o acreedor para verlo completo. Lo que vence después del ${fdate(PR.hasta)} no entra, salvo que lo traigas con <b>+ Traer de la deuda</b>.</p>`;
   el.innerHTML = h;
   el.querySelectorAll('#prRapido button').forEach(b=>b.onclick=()=>{ PR.desde=b.dataset.a; PR.hasta=b.dataset.b; cambiarRango(); });
@@ -2099,18 +2173,32 @@ function renderPresu(){
   el.querySelector('#prH').onchange = e=>{ if(e.target.value){ PR.hasta=e.target.value; if(PR.hasta<PR.desde) PR.desde=PR.hasta; cambiarRango(); } };
   el.querySelector('#prMin').onclick = ()=>{ PR.montos={}; PR.sel={}; PR.cuo={}; renderPresu(); };
   el.querySelector('#prTodo').onclick = ()=>{ grupos.forEach(x=>{ PR.montos[x.k]=x.tot; PR.sel[x.k]=true; delete PR.cuo[x.k]; }); renderPresu(); };
-  el.querySelectorAll('tr.rub').forEach(tr=>tr.onclick=e=>{ if(e.target.closest('[data-info],a,.sn,button')) return; const c=tr.dataset.rub; if(c==='__ex'){ PR.cerrados.__ex=!PR.cerrados.__ex; renderPresu(); return; } const xs=porCat[c]; const ab = !(c in PR.cerrados ? PR.cerrados[c] : !xs.some(x=>x.min>0 || x.tra>0)); PR.cerrados[c]=ab; renderPresu(); });
+  el.querySelectorAll('tr.rub').forEach(tr=>tr.onclick=e=>{ if(e.target.closest('[data-info],a,.sn,button,input,select')) return; const c=tr.dataset.rub; if(c==='__ex'){ PR.cerrados.__ex=!PR.cerrados.__ex; renderPresu(); return; } const xs=porCat[c]; const ab = !(c in PR.cerrados ? PR.cerrados[c] : !(exDe(c).length || xs.some(x=>x.min>0 || x.tra>0))); PR.cerrados[c]=ab; renderPresu(); });
   // v12: egresos extra a mano
-  const nuevoEx = ()=>{ const id=Date.now().toString(36); PR.egExtra.push({id, nom:'', emp:empsEx[0], monto:0, nota:'', si:true, por:USUARIO.nombre||''}); PR.cerrados.__ex=false; renderPresu(); setTimeout(()=>{ const n=el.querySelector(`input.exn[data-exid="${id}"]`); if(n) n.focus(); },0); };
-  el.querySelectorAll('#prExAdd,#prExAdd2').forEach(b=>b.onclick=nuevoEx);
+  const nuevoEx = (cat)=>{ cat = typeof cat==='string' ? cat : ''; const id=Date.now().toString(36); PR.egExtra.push({id, nom:'', emp:empsEx[0], monto:0, nota:'', si:true, cat, por:USUARIO.nombre||''}); if(cat) PR.cerrados[cat]=false; else PR.cerrados.__ex=false; renderPresu(); setTimeout(()=>{ const n=el.querySelector(`input.exn[data-exid="${id}"]`); if(n) n.focus(); },0); };
+  el.querySelectorAll('#prExAdd,#prExAdd2').forEach(b=>b.onclick=()=>nuevoEx(''));
+  el.querySelectorAll('[data-exaddcat]').forEach(b=>b.onclick=()=>nuevoEx(b.dataset.exaddcat));
+  // v14: efectivo / banco
+  const setAp = (k, v)=>{ if(k.startsWith('ex|')){ const x=PR.egExtra.find(z=>'ex|'+z.id===k); if(x){ x.monto=v; x.si=true; } } else { PR.montos[k]=v; PR.sel[k]=true; delete PR.cuo[k]; } };
+  el.querySelectorAll('input[data-md]').forEach(inp=>inp.onchange=()=>{ const v=parseNum(inp.value); if(Number.isNaN(v)){ toast('Número no válido'); return; }
+    const k=inp.dataset.mdk, w=Math.max(v||0,0), lado=inp.dataset.md, apv=+inp.dataset.apv||0;
+    const ef = lado==='ef' ? w : +inp.dataset.ef||0, bco = lado==='bco' ? w : +inp.dataset.bco||0, nuevo = ef + bco;
+    if(Math.abs(nuevo-apv)>0.005) setAp(k, nuevo);
+    PR.med[k] = ef<=0.005 ? 'bco' : bco<=0.005 ? 'ef' : Math.round(ef*100)/100;
+    setTimeout(()=>{ const a=document.activeElement, fk=a&&a.dataset?a.dataset.mdk:null, fl=a&&a.dataset?a.dataset.md:null; renderPresu();
+      if(fk){ const n=el.querySelector(`input[data-mdk="${CSS.escape(fk)}"][data-md="${fl}"]`); if(n){ n.focus(); n.select(); } } },0); });
+  el.querySelectorAll('[data-mdall]').forEach(b=>b.onclick=()=>{ PR.med[b.dataset.mdk] = b.dataset.mdall; renderPresu(); });
+  el.querySelectorAll('[data-mdrub]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); filasDeRub(b.dataset.rk).forEach(f=>{ PR.med[f.k] = b.dataset.mdrub; }); renderPresu(); });
+  el.querySelectorAll('select[data-xmed]').forEach(sl=>sl.onchange=()=>{ const x=PR.tgExtra.find(z=>z.id===sl.dataset.xmed); if(x) x.med=sl.value; PR.tgAbierto=true; renderPresu(); });
   el.querySelectorAll('[data-exid][data-f]').forEach(inp=>inp.onchange=()=>{ const x=PR.egExtra.find(z=>z.id===inp.dataset.exid); if(!x) return; const f=inp.dataset.f;
     if(f==='monto'){ const v=parseNum(inp.value); if(Number.isNaN(v)){ toast('Número no válido'); return; } x.monto=v||0; }
-    else if(f==='nom'){ x.nom=inp.value.trim(); const p=conceptosUsados().get(x.nom.toLowerCase()); if(p && !x.monto){ x.monto=+p.monto||0; if(p.emp && empsEx.includes(p.emp)) x.emp=p.emp; if(x.monto) toast('Traje el último monto de "'+p.nom+'": '+money(x.monto)+' (podés cambiarlo)'); } }
+    else if(f==='nom'){ x.nom=inp.value.trim(); const p=conceptosUsados().get(x.nom.toLowerCase()); if(p && p.med==='ef' && !(('ex|'+x.id) in PR.med)) PR.med['ex|'+x.id]='ef'; if(p && !x.monto){ x.monto=+p.monto||0; if(p.emp && empsEx.includes(p.emp)) x.emp=p.emp; if(x.monto) toast('Traje el último monto de "'+p.nom+'": '+money(x.monto)+' (podés cambiarlo)'); } }
     else x[f]=inp.value.trim();
-    renderPresu(); if(f==='nom'){ setTimeout(()=>{ const n=el.querySelector(`input.exm[data-exid="${CSS.escape(x.id)}"]`); if(n){ n.focus(); n.select(); } },0); } });
+    if(f==='cat'){ if(x.cat) PR.cerrados[x.cat]=false; else PR.cerrados.__ex=false; }
+    renderPresu(); if(f==='nom'){ setTimeout(()=>{ const n=el.querySelector(`input[data-mdk="${CSS.escape('ex|'+x.id)}"][data-md="${(PR.med['ex|'+x.id]==='ef')?'ef':'bco'}"]`); if(n){ n.focus(); n.select(); } },0); } });
   el.querySelectorAll('[data-exdel]').forEach(b=>b.onclick=()=>{ PR.egExtra=PR.egExtra.filter(z=>z.id!==b.dataset.exdel); renderPresu(); });
   el.querySelectorAll('.sn[data-exsn] button').forEach(b=>b.onclick=()=>{ const x=PR.egExtra.find(z=>z.id===b.parentNode.dataset.exsn); if(x){ x.si = b.dataset.v==='1'; renderPresu(); } });
-  el.querySelectorAll('.sn[data-exrub] button').forEach(b=>b.onclick=e=>{ e.stopPropagation(); PR.egExtra.forEach(x=>x.si = b.dataset.v==='1'); renderPresu(); });
+  el.querySelectorAll('.sn[data-exrub] button').forEach(b=>b.onclick=e=>{ e.stopPropagation(); EX.forEach(x=>x.si = b.dataset.v==='1'); renderPresu(); });
   // v12: traer de la deuda
   el.querySelector('#prTraer').onclick = ()=>abrirTraer();
   el.querySelectorAll('[data-untraerk]').forEach(a=>a.onclick=e=>{ e.preventDefault(); const x=grupos.find(z=>z.k===a.dataset.untraerk); if(x) x.its.filter(i=>i._tra).forEach(i=>delete PR.traer[i._tk]); delete PR.montos[a.dataset.untraerk]; if(PR.cuo[a.dataset.untraerk]) delete PR.cuo[a.dataset.untraerk]; renderPresu(); });
@@ -2136,15 +2224,16 @@ function renderPresu(){
   el.querySelectorAll('[data-cuotodo]').forEach(b=>b.onclick=()=>{ const k=b.dataset.cuotodo, x=gk(k); if(!x) return; PR.cuo[k]=x.lista.filter(i=>!i._fut).map(i=>i._ck); PR.sel[k]=true; delete PR.montos[k]; renderPresu(); });
   el.querySelectorAll('[data-cuonada]').forEach(b=>b.onclick=()=>{ const k=b.dataset.cuonada; PR.cuo[k]=[]; PR.sel[k]=false; delete PR.montos[k]; renderPresu(); });
   el.querySelectorAll('[data-cuoreset]').forEach(a=>a.onclick=e=>{ e.preventDefault(); const k=a.dataset.cuoreset; delete PR.cuo[k]; delete PR.sel[k]; delete PR.montos[k]; renderPresu(); });
-  el.querySelectorAll('.sn[data-rubsn] button').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const c=b.parentNode.dataset.rubsn, v=b.dataset.v==='1'; porCat[c].forEach(x=>{ PR.sel[x.k]=v; if(v && PR.cuo[x.k] && !PR.cuo[x.k].length) delete PR.cuo[x.k]; }); renderPresu(); });
-  el.querySelectorAll('input.ap:not(.exm)').forEach(inp=>inp.onchange=()=>{ const v=parseNum(inp.value); if(Number.isNaN(v)){ toast('Número no válido'); return; } PR.montos[inp.dataset.k]=v||0; delete PR.cuo[inp.dataset.k]; setTimeout(()=>{ const a=document.activeElement, k=a&&a.dataset?a.dataset.k:null; renderPresu(); if(k){ const n=el.querySelector(`input.ap[data-k="${CSS.escape(k)}"]`); if(n){ n.focus(); n.select(); } } },0); });
+  el.querySelectorAll('.sn[data-rubsn] button').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const c=b.parentNode.dataset.rubsn, v=b.dataset.v==='1'; porCat[c].forEach(x=>{ PR.sel[x.k]=v; if(v && PR.cuo[x.k] && !PR.cuo[x.k].length) delete PR.cuo[x.k]; }); exDe(c).forEach(x=>{ x.si=v; }); renderPresu(); });
+  el.querySelectorAll('input.ap:not(.exm):not(.md)').forEach(inp=>inp.onchange=()=>{ const v=parseNum(inp.value); if(Number.isNaN(v)){ toast('Número no válido'); return; } PR.montos[inp.dataset.k]=v||0; delete PR.cuo[inp.dataset.k]; setTimeout(()=>{ const a=document.activeElement, k=a&&a.dataset?a.dataset.k:null; renderPresu(); if(k){ const n=el.querySelector(`input.ap[data-k="${CSS.escape(k)}"]`); if(n){ n.focus(); n.select(); } } },0); });
   const bg = el.querySelector('#prGuardar');
   const guardar = async (auto)=>{
     if(bg) bg.disabled = true;
     try{
       const db = CONECTADO ? ((await sbLeer(ROW_PRESU).catch(()=>null)) || {}) : {};
-      const reg = {desde:PR.desde, hasta:PR.hasta, emp:st.emp, montos:{}, sel:{}, cuo:JSON.parse(JSON.stringify(PR.cuo)), tengo:{}, tgMonto:{...PR.tgMonto}, tgExtra:PR.tgExtra.map(x=>({...x})), traer:{...PR.traer}, egExtra:PR.egExtra.map(x=>({...x})), pag:JSON.parse(JSON.stringify(PR.pag)), por:USUARIO.nombre||'', en:new Date().toISOString(),
-        totales:{tengo, atrasado:atr, vence:per, traido:tra, extras:exAp, minimo:min, apagar:ap, pagado, queda:quedaPag}};
+      const reg = {desde:PR.desde, hasta:PR.hasta, emp:st.emp, montos:{}, sel:{}, cuo:JSON.parse(JSON.stringify(PR.cuo)), tengo:{}, tgMonto:{...PR.tgMonto}, tgExtra:PR.tgExtra.map(x=>({...x})), traer:{...PR.traer}, egExtra:PR.egExtra.map(x=>({...x})), pag:JSON.parse(JSON.stringify(PR.pag)), med:{...PR.med}, por:USUARIO.nombre||'', en:new Date().toISOString(),
+        totales:{tengo, atrasado:atr, vence:per, traido:tra, extras:exAp, minimo:min, apagar:ap, pagado, queda:quedaPag, tengoEf:tgEf, tengoBco:tgBco, apagarEf:apEf, apagarBco:apBco}};
+      filasMed.forEach(f=>{ reg.med[f.k] = partir(f.k, f.ap).m; });
       TL.forEach(l=>{ reg.tengo[l.k] = l.on; });
       grupos.forEach(x=>{ reg.sel[x.k] = x.si; if(x.si) reg.montos[x.k] = x.apagar; else if(x.k in PR.montos) reg.montos[x.k] = PR.montos[x.k]; });
       db[prClave()] = reg;
@@ -2204,10 +2293,11 @@ function cargarGuardado(g){
   PR.tgMonto = {...(g.tgMonto||{})}; PR.tgExtra = (g.tgExtra||[]).map(x=>({...x}));
   PR.traer = {...(g.traer||{})}; PR.egExtra = (g.egExtra||[]).map(x=>({...x}));
   PR.pag = JSON.parse(JSON.stringify(g.pag||{}));
+  PR.med = {...(g.med||{})};
   if(g.sel) PR.sel = {...g.sel};
   else { PR.sel = {}; Object.entries(PR.montos).forEach(([k,v])=>{ PR.sel[k] = v>0; }); }
 }
-function cambiarRango(){ PR.montos={}; PR.sel={}; PR.cuo={}; PR.tengo={}; PR.tgMonto={}; PR.tgExtra=[]; PR.traer={}; PR.egExtra=[]; PR.pag={}; const g = PRESU_DB && PRESU_DB[prClave()]; if(g) cargarGuardado(g); PR.guardado=g||null; renderPresu(); }
+function cambiarRango(){ PR.montos={}; PR.sel={}; PR.cuo={}; PR.tengo={}; PR.tgMonto={}; PR.tgExtra=[]; PR.traer={}; PR.egExtra=[]; PR.pag={}; PR.med={}; const g = PRESU_DB && PRESU_DB[prClave()]; if(g) cargarGuardado(g); PR.guardado=g||null; renderPresu(); }
 
 /* ---------- Ayuda / instructivo ---------- */
 function renderAyuda(){
