@@ -1925,6 +1925,8 @@ OBS_ORDEN.observe(document.body, {childList:true, subtree:true});
    Para un día (o varios): qué está atrasado, qué vence, cuánto es lo mínimo para no caer en
    situación límite, cuánto tengo y cuánto falta. "A pagar" arranca en el mínimo y se puede cambiar. */
 const PR = {desde:null, hasta:null, montos:{}, sel:{}, cuo:{}, cuoAb:{}, tengo:{}, tgMonto:{}, tgExtra:[], tgAbierto:false, cerrados:{}, guardado:null, traer:{}, egExtra:[], pag:{}, med:{}, ocultarPag:false, _guardar:null};
+// v15: el presupuesto arranca con todos los rubros cerrados (▸); se abren tocando la fila
+const prAb = c => (c in PR.cerrados) ? !PR.cerrados[c] : false;
 const EX_SUGERIDOS = ['Retiro socios','Moto / mensajería','Limpieza','Panadería','Caja chica','Viáticos','Combustible','Librería'];
 // v12: clave estable de cada cuota/factura de egreso (rubro|empresa|grupo § detalle@vto@centavos) para "traerla" al presupuesto
 function asignarTk(){ const vistos={}; ITEMS.forEach(it=>{ if(it.tipo!=='egreso') return; const b=it.cat+'|'+it.emp+'|'+(it.grupo||'')+'§'+(it.det||'')+'@'+(it.vto||it.fp)+'@'+Math.round((it.monto||0)*100); vistos[b]=(vistos[b]||0)+1; it._tk=b+(vistos[b]>1?'#'+vistos[b]:''); }); }
@@ -2140,7 +2142,7 @@ function renderPresu(){
       <td><span class="pill man">Manual</span></td><td class="n">—</td><td class="n">—</td><td class="n">${money(+x.monto||0)}</td><td class="n">—</td><td class="n">${on&&x.monto?money(+x.monto):'—'}</td>
       <td><span class="sn" data-exsn="${esc(x.id)}"><button type="button" class="si ${on?'on':''}" data-v="1">Sí</button><button type="button" class="no ${on?'':'on'}" data-v="0">No</button></span></td>
       ${medCeldas(kx, +x.monto||0, on, false)}${pgCelda(kx, +x.monto||0, on)}</tr>`; };
-  { const exAb = !PR.cerrados['__ex'];
+  { const exAb = prAb('__ex');
     const dl = [...new Set([...[...conceptosUsados().values()].map(c=>c.nom), ...EX_SUGERIDOS])];
     h += `<tr class="rub ex" data-rub="__ex"><td>${exAb?'▾':'▸'} Extras a mano${ii('prExtras')} <span class="hint">(${EX.length}) socios, moto, limpieza, panadería…</span></td><td></td><td><span class="pill man">Manual</span></td><td></td><td></td><td class="n">${EX.length?money(EX0tot):''}</td><td></td><td class="n">${EX0ap?money(EX0ap):''}</td><td>${EX.length?(()=>{ const nsi=EX0on.length; return `<span class="sn ${nsi&&nsi<EX.length?'mix':''}" data-exrub="1"><button type="button" class="si ${nsi===EX.length?'on':''}" data-v="1">Sí</button><button type="button" class="no ${nsi===0?'on':''}" data-v="0">No</button></span>`; })():''}</td>${medRubro(filasDeRub('__ex'),'__ex', EX.length?'':`<button class="btn" type="button" id="prExAdd">+ Agregar</button>`)}<td class="pg">${(()=>{ const pg=EX0on.reduce((s,x)=>s+Math.min(pgDe('ex|'+x.id),+x.monto||0),0); return pg?`<span class="ok">${money(pg)}</span>`:''; })()}</td></tr>`;
     if(exAb){
@@ -2151,7 +2153,7 @@ function renderPresu(){
   }
   const fTot = x=>x.tot, fMin = x=>x.min, fAp = x=>x.apagar;
   cats.forEach(c=>{
-    const xs = porCat[c], mx = exDe(c), mxOn = mx.filter(x=>x.si!==false), abierto = !(c in PR.cerrados ? PR.cerrados[c] : !(mx.length || xs.some(x=>x.min>0 || x.tra>0)));
+    const xs = porCat[c], mx = exDe(c), mxOn = mx.filter(x=>x.si!==false), abierto = prAb(c);
     const s0 = f => xs.reduce((a,x)=>a+f(x),0), nmin = nivCat(c);
     const mTot = mx.reduce((a,x)=>a+(+x.monto||0),0), mOn = mxOn.reduce((a,x)=>a+(+x.monto||0),0);
     const s = f => s0(f) + (f===fTot ? mTot : (f===fMin || f===fAp) ? mOn : 0);
@@ -2173,7 +2175,7 @@ function renderPresu(){
   el.querySelector('#prH').onchange = e=>{ if(e.target.value){ PR.hasta=e.target.value; if(PR.hasta<PR.desde) PR.desde=PR.hasta; cambiarRango(); } };
   el.querySelector('#prMin').onclick = ()=>{ PR.montos={}; PR.sel={}; PR.cuo={}; renderPresu(); };
   el.querySelector('#prTodo').onclick = ()=>{ grupos.forEach(x=>{ PR.montos[x.k]=x.tot; PR.sel[x.k]=true; delete PR.cuo[x.k]; }); renderPresu(); };
-  el.querySelectorAll('tr.rub').forEach(tr=>tr.onclick=e=>{ if(e.target.closest('[data-info],a,.sn,button,input,select')) return; const c=tr.dataset.rub; if(c==='__ex'){ PR.cerrados.__ex=!PR.cerrados.__ex; renderPresu(); return; } const xs=porCat[c]; const ab = !(c in PR.cerrados ? PR.cerrados[c] : !(exDe(c).length || xs.some(x=>x.min>0 || x.tra>0))); PR.cerrados[c]=ab; renderPresu(); });
+  el.querySelectorAll('tr.rub').forEach(tr=>tr.onclick=e=>{ if(e.target.closest('[data-info],a,.sn,button,input,select')) return; const c=tr.dataset.rub; PR.cerrados[c]=prAb(c); renderPresu(); });
   // v12: egresos extra a mano
   const nuevoEx = (cat)=>{ cat = typeof cat==='string' ? cat : ''; const id=Date.now().toString(36); PR.egExtra.push({id, nom:'', emp:empsEx[0], monto:0, nota:'', si:true, cat, por:USUARIO.nombre||''}); if(cat) PR.cerrados[cat]=false; else PR.cerrados.__ex=false; renderPresu(); setTimeout(()=>{ const n=el.querySelector(`input.exn[data-exid="${id}"]`); if(n) n.focus(); },0); };
   el.querySelectorAll('#prExAdd,#prExAdd2').forEach(b=>b.onclick=()=>nuevoEx(''));
