@@ -255,6 +255,17 @@ table:not(.cf):not(.nosort) thead th:hover{color:var(--ink)}
 th[data-ord]::after{content:" ▲";color:var(--yellow);font-size:10px}
 th[data-ord="desc"]::after{content:" ▼"}
 /* Presupuesto del día */
+/* v16: compartir */
+.tabs button .nb{display:inline-block;min-width:18px;padding:0 5px;margin-left:6px;border-radius:9px;background:var(--neg);color:#fff;font-size:11px;line-height:18px;text-align:center}
+.prin{background:var(--yellow-soft);border:1px solid #5a4a10;border-radius:12px;padding:10px 14px;margin:0 0 12px}
+.prin .t{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--yellow);font-weight:700;margin-bottom:4px}
+.prin .f{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:4px 0;border-top:1px solid #3a3210}
+.prin .f:first-of-type{border-top:0}
+.prin .nuevo{background:var(--neg);color:#fff;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:700}
+.prcomp{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 14px;max-width:560px}
+.prcomp label{display:flex;gap:8px;align-items:center;padding:4px 0;cursor:pointer}
+.prcomp .us{max-height:240px;overflow:auto;margin:6px 0 10px}
+.prvivo{background:#10261a;border:1px solid #1f5a35;border-radius:12px;padding:10px 14px;margin:0 0 12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .prbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 14px}
 .prbar input[type=date]{border:1px solid #3a3a3a;background:var(--surface);padding:7px 10px;border-radius:8px;font-size:14px;color-scheme:dark}
 .prk{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:0 0 16px}
@@ -335,6 +346,7 @@ table.pr tr.pr.pagado td{background:rgba(46,160,90,.07)}
 table.pr tr.pr.pagado td.nom > a,table.pr tr.pr.pagado td.nom input.exn{text-decoration:line-through;text-decoration-color:rgba(255,255,255,.35)}
 .prk .k.pg .v{color:var(--pos)}
 /* v14: efectivo / banco + renglones a mano por rubro */
+/* v16 (23/12/2026): compartir presupuesto con otros usuarios + actualización en vivo */
 table.pr td.pg{min-width:108px}
 table.pr td,table.pr th{padding:6px 5px}
 table.pr .regla{max-width:420px}
@@ -773,13 +785,13 @@ function setConn(cls, txt){ const el=document.getElementById('conn'); el.classNa
 
 /* Usuario y permisos (window.PORTAL_ACCESO lo pone candado.js). Cargar Excel: administrador general
    o permiso "importar" en la config del panel. Archivo suelto (sin candado) = todo habilitado. */
-let USUARIO = {nombre:'', es_admin:true, local:true};
+let USUARIO = {id:'', email:'', nombre:'', es_admin:true, local:true};
 let PERM = {importar:true, editar:true};
 async function cargarAcceso(){
   if(!window.PORTAL_ACCESO || typeof window.PORTAL_ACCESO.then !== 'function') return;
   let a=null; try{ a = await window.PORTAL_ACCESO; }catch(e){ return; }
   if(!a) return;
-  USUARIO = {nombre:a.nombre||a.email||'Usuario', es_admin:!!a.es_admin, local:false};
+  USUARIO = {id:String(a.user_id||''), email:String(a.email||'').toLowerCase(), nombre:a.nombre||a.email||'Usuario', es_admin:!!a.es_admin, local:false};
   const acc = (a.config && a.config.acciones) || {};
   PERM = {importar: !!a.es_admin || acc.importar===true, editar: !!a.es_admin || acc.editar===true || acc.importar===true};
 }
@@ -806,8 +818,10 @@ async function initData(){
   else setConn('bad', 'Sin conexión: copia guardada en el archivo');
   await cargarCaja(d);
   await cargarPaneles();
+  PRESU_DB = null; PR._init = false;
   setData(d);
   if(CONECTADO) actualizarResumen(false);
+  if(CONECTADO){ cargarPresuDB().then(()=>{ prBadge(); const m=(location.hash||'').match(/^#presu=(.+)$/); if(m){ const k=decodeURIComponent(m[1]); history.replaceState(null,'',location.pathname+location.search); prAbrir(k); } else if(st.tab==='presu') renderPresu(); }); }
   if(CONECTADO && (!PANELES.cob || !PANELES.prov)) toast('Aviso: '+[!PANELES.cob?'Cobranzas':'',!PANELES.prov?'Proveedores':''].filter(Boolean).join(' y ')+' no respondió; se usa el Excel para eso.');
 }
 document.getElementById('btnRecargar').onclick = ()=>initData();
@@ -1389,6 +1403,7 @@ const INFO = {
   prTengoSel:{t:'Con qué cuento', c:'Cuenta por cuenta (bancos con su margen de acuerdo, efectivo, cheques de terceros) y los cobros esperados. Tildá solo lo que se puede usar para pagar. Los cobros esperados arrancan sin tildar: sirven para proyectar, no para ejecutar. Se guarda con el presupuesto.'},
   prCuotaSel:{t:'Elegir cuotas', c:'Abrí "Elegir cuotas" en un plan o acreedor para tildar justo las cuotas que vas a pagar (no hace falta pagar todo lo adeudado). "A pagar" pasa a ser la suma de lo tildado. Aparecen las cuotas atrasadas, las que vencen en el período y hasta 3 próximas por si querés adelantar. En créditos y planes ARCA avisa cuántas quedarían impagas y si el plan se cae. Si escribís un monto a mano, se deja de usar la selección de cuotas.'},
   prTraer:{t:'Traer de la deuda', c:'Para pagar algo que todavía no vence en el período (por ejemplo una cuota de una desvinculación, un plan o un proveedor): tocá "+ Traer de la deuda" y tildá las cuotas, o tildá "Traer" en la solapa Detalle de deudas. Entran en su plan o acreedor con Sí y suman en "A pagar" (no en el Mínimo, porque son adelantos que elegiste). Se sacan destildándolas o con "sacar". Se guardan con el presupuesto; la deuda no cambia.'},
+  prCompartir:{t:'Compartir el presupuesto', d:'Fila presupuestos_v1 de la tabla cashflow: comp (con quién), compDe (quién lo compartió), por/porId (quién guardó último).', c:'Tocá "Compartir con…", tildá a las personas (las que tienen el panel de Cash Flow) y "Guardar y compartir". A ellas les aparece arriba en "Compartidos con vos" (y un número rojo en la solapa) con botón Abrir, que pone las mismas fechas y empresa. Mientras lo tienen abierto, cada 20 segundos se actualiza solo con lo último que guardó cualquiera; si tenías cambios sin guardar, en vez de pisarlos te avisa. Si al guardar otra persona guardó algo que no viste, te pregunta antes de reemplazarlo. "Copiar link" da un link directo para mandar por WhatsApp o mail.'},
   prExtras:{t:'Egresos extra a mano', c:'Pagos que no están en ninguna hoja del Excel ni en los paneles: retiro de socios, moto, limpieza, panadería, etc. Concepto, empresa, monto y nota. Al escribir el concepto te sugiere los que ya usaste y, si ya lo cargaste antes, trae el último monto y empresa. Los que están en Sí suman en "A pagar" y en el "Mínimo" (porque los cargaste para pagarlos). Se guardan con el presupuesto; no cambian la deuda ni Caja y Bancos.'},
   prEf:{t:'A pagar en efectivo', c:'Lo que de esta fila se paga en efectivo. A pagar = Banco + Efectivo: si cambiás un casillero, A pagar cambia (el otro queda igual). "todo" pasa la fila entera a ese lado. Lo que dejás todo en efectivo se recuerda para el próximo presupuesto (mismo plan/acreedor o mismo concepto a mano). En la fila del rubro, "todo" pasa el rubro entero.'},
   prBco:{t:'A pagar por banco', c:'Lo que de esta fila se paga por banco (transferencia, débito, cheque). Por defecto todo arranca en Banco con el mínimo sugerido. A pagar = Banco + Efectivo: si cambiás un casillero, A pagar cambia (el otro queda igual). "todo" pasa la fila entera a banco.'},
@@ -1924,7 +1939,7 @@ OBS_ORDEN.observe(document.body, {childList:true, subtree:true});
 /* ====================== Presupuesto del día ======================
    Para un día (o varios): qué está atrasado, qué vence, cuánto es lo mínimo para no caer en
    situación límite, cuánto tengo y cuánto falta. "A pagar" arranca en el mínimo y se puede cambiar. */
-const PR = {desde:null, hasta:null, montos:{}, sel:{}, cuo:{}, cuoAb:{}, tengo:{}, tgMonto:{}, tgExtra:[], tgAbierto:false, cerrados:{}, guardado:null, traer:{}, egExtra:[], pag:{}, med:{}, ocultarPag:false, _guardar:null};
+const PR = {desde:null, hasta:null, montos:{}, sel:{}, cuo:{}, cuoAb:{}, tengo:{}, tgMonto:{}, tgExtra:[], tgAbierto:false, cerrados:{}, guardado:null, traer:{}, egExtra:[], pag:{}, med:{}, ocultarPag:false, _guardar:null, comp:[], compDe:null, compAb:false, _init:false, _firma:'', remoto:null};
 // v15: el presupuesto arranca con todos los rubros cerrados (▸); se abren tocando la fila
 const prAb = c => (c in PR.cerrados) ? !PR.cerrados[c] : false;
 const EX_SUGERIDOS = ['Retiro socios','Moto / mensajería','Limpieza','Panadería','Caja chica','Viáticos','Combustible','Librería'];
@@ -1933,10 +1948,11 @@ function asignarTk(){ const vistos={}; ITEMS.forEach(it=>{ if(it.tipo!=='egreso'
 // Carga lo guardado una sola vez (desde Presupuesto o desde Detalle de deudas) sin perder lo que ya se marcó en pantalla
 function presuInit(){
   if(!PR.desde){ PR.desde = st.hoy; PR.hasta = st.hoy; }
-  if(PRESU_DB===null && CONECTADO){ PRESU_DB = undefined; cargarPresuDB().then(()=>{ const g=PRESU_DB[prClave()];
+  if(PR._init || !CONECTADO) return;
+  PR._init = true;
+  cargarPresuDB().then(()=>{ const g=PRESU_DB[prClave()];
     if(g && !Object.keys(PR.montos).length){ const t={...PR.traer}, ex=PR.egExtra.slice(), md={...PR.med}; cargarGuardado(g); Object.assign(PR.traer,t); Object.assign(PR.med,md); ex.forEach(e=>{ if(!PR.egExtra.some(z=>z.id===e.id)) PR.egExtra.push(e); }); }
-    PR.guardado=g||null; if(st.tab==='presu') renderPresu(); else if(st.tab==='det') renderDet(); }); }
-}
+    PR.guardado=g||null; PR._firma=prFirma(); if(g) prMarcarVisto(prClave(), g); if(st.tab==='presu') renderPresu(); else if(st.tab==='det') renderDet(); }); }
 function deudaTraible(it){ return it.tipo==='egreso' && empOk(it) && isPend(it) && !planMuerto(it) && !(it.proyectado && !st.proy) && (it.vto||it.fp); }
 function conceptosUsados(){ const m = new Map(); const add=(x,en)=>{ const n=(x.nom||'').trim(); if(!n) return; const p=m.get(n.toLowerCase()); if(!p || (en||'')>=(p.en||'')) m.set(n.toLowerCase(), {nom:n, monto:x.monto, emp:x.emp, med:x.med, en:en||''}); };
   Object.values(PRESU_DB||{}).forEach(g=>(g&&g.egExtra||[]).forEach(x=>add({...x, med:g.med?g.med['ex|'+x.id]:undefined}, g.en)));
@@ -2048,6 +2064,90 @@ function cuoHtml(x){
   return trd + o + `</div>`;
 }
 async function cargarPresuDB(){ if(PRESU_DB || !CONECTADO) return PRESU_DB; try{ PRESU_DB = (await sbLeer(ROW_PRESU)) || {}; }catch(e){ PRESU_DB = {}; } return PRESU_DB; }
+
+/* ---------- v16: compartir el presupuesto y verlo en vivo ----------
+   reg.comp = [{id,nombre,email}] con quién se compartió; reg.compDe = {id,nombre} quién lo compartió primero;
+   reg.porId = quién guardó último. Todos los que tienen el panel pueden abrirlo; compartir avisa y deja el acceso directo.
+   Cada 20 s se relee presupuestos_v1: si alguien guardó el presupuesto que estás viendo y no tenés cambios sin guardar,
+   se actualiza solo; si tenés cambios, avisa. "Visto" se recuerda en este navegador (solo preferencia de pantalla). */
+const prFirma = ()=> JSON.stringify([PR.montos,PR.sel,PR.cuo,PR.tengo,PR.tgMonto,PR.tgExtra,PR.traer,PR.egExtra,PR.pag,PR.med,(PR.comp||[]).map(u=>u.id||u.email)]);
+const prSucio = ()=> PR._init && PR._firma!=='' && PR._firma!==prFirma();
+const esYoU = u => !!u && ((USUARIO.id && u.id && String(u.id)===USUARIO.id) || (USUARIO.email && u.email && String(u.email).toLowerCase()===USUARIO.email));
+const esMioReg = r => !!r && (r.porId ? (USUARIO.id && r.porId===USUARIO.id) : (r.por||'')===(USUARIO.nombre||''));
+function prVistos(){ try{ return JSON.parse(localStorage.getItem(LS_KEY+'_prvistos')||'{}'); }catch(e){ return {}; } }
+function prMarcarVisto(k, g){ if(!g) return; try{ const v=prVistos(); v[k]=g.en||''; localStorage.setItem(LS_KEY+'_prvistos', JSON.stringify(v)); }catch(e){} }
+function prCompartidos(){
+  if(!PRESU_DB || USUARIO.local) return [];
+  const v = prVistos(), lim = addDays(st.hoy, -10);
+  return Object.entries(PRESU_DB).filter(([k,g])=> g && !esMioReg(g) && ((g.comp||[]).some(esYoU) || (g.compDe && esYoU(g.compDe) && (g.comp||[]).length)) && (g.hasta||'')>=lim)
+    .map(([k,g])=>({k, g, nuevo:(g.en||'')>(v[k]||'')})).sort((a,b)=>(b.g.en||'').localeCompare(a.g.en||''));
+}
+function prBadge(){ const b=document.querySelector('.tabs button[data-tab="presu"]'); if(!b) return; const n=prCompartidos().filter(x=>x.nuevo).length;
+  let nb=b.querySelector('.nb'); if(!n){ if(nb) nb.remove(); return; } if(!nb){ nb=document.createElement('span'); nb.className='nb'; b.appendChild(nb); } nb.textContent=n; nb.title=n+' presupuesto(s) compartido(s) con vos sin ver'; }
+const fhm = iso => { try{ return new Date(iso).toLocaleString('es-AR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } };
+const rangoDe = g => g.desde===g.hasta ? fdate(g.desde) : fdate(g.desde)+' al '+fdate(g.hasta);
+function prBandejaHtml(){
+  const l = prCompartidos(); if(!l.length) return '';
+  return `<div class="prin"><div class="t">Compartidos con vos${ii('prCompartir')}</div>${l.slice(0,6).map(x=>{ const ab = x.k===prClave();
+    return `<div class="f">${x.nuevo?'<span class="nuevo">Nuevo</span>':''}<b>Presupuesto ${esc(rangoDe(x.g))} · ${esc(x.g.emp||'')}</b><span class="hint" style="margin:0">guardado por ${esc(x.g.por||'—')} el ${esc(fhm(x.g.en))}</span>${ab?'<span class="hint" style="margin:0">(es el que estás viendo)</span>':`<button class="btn" type="button" data-prabrir="${esc(x.k)}">Abrir</button>`}</div>`; }).join('')}</div>`;
+}
+function prAbrir(k){
+  const g = PRESU_DB && PRESU_DB[k]; if(!g){ toast('Ese presupuesto ya no está guardado.'); return; }
+  if(prSucio() && !confirm('Tenés cambios sin guardar en el presupuesto que estás viendo. ¿Abrir el otro igual? (se pierden esos cambios)')) return;
+  if(g.emp) st.emp = g.emp; PR.desde = g.desde; PR.hasta = g.hasta;
+  PR.montos={}; PR.sel={}; PR.cuo={}; PR.tengo={}; PR.tgMonto={}; PR.tgExtra=[]; PR.traer={}; PR.egExtra=[]; PR.pag={}; PR.med={}; PR.comp=[]; PR.compDe=null; PR.compAb=false; PR.remoto=null;
+  cargarGuardado(g); PR.guardado=g; PR._init=true; PR._firma=prFirma(); prMarcarVisto(k, g);
+  st.tab='presu'; renderAll(); prBadge(); window.scrollTo(0,0);
+}
+let PR_USUARIOS = null;
+async function prCargarUsuarios(){
+  if(PR_USUARIOS) return PR_USUARIOS;
+  if(!window.PORTAL || typeof window.PORTAL.usuarios!=='function'){ PR_USUARIOS = []; return PR_USUARIOS; }
+  try{ const l = await window.PORTAL.usuarios(); PR_USUARIOS = (Array.isArray(l)?l:[]).map(x=>({id:String(x.user_id||x.id||''), nombre:x.nombre||x.email||'', email:String(x.email||'').toLowerCase()})).filter(x=>(x.id||x.email) && !esYoU(x)).sort((a,b)=>a.nombre.localeCompare(b.nombre)); }
+  catch(e){ PR_USUARIOS = []; }
+  return PR_USUARIOS;
+}
+function prLink(k){ return location.origin+location.pathname+location.search+'#presu='+encodeURIComponent(k||prClave()); }
+function prCompHtml(){
+  if(!PR.compAb) return '';
+  if(USUARIO.local) return `<div class="prcomp"><b>Compartir con…</b><p class="hint">Se puede compartir solo desde el panel publicado (entrando con tu usuario del Panel de Paneles).</p><button class="btn" type="button" id="prCompCerrar">Cerrar</button></div>`;
+  const sel = new Set((PR.comp||[]).map(u=>u.id||u.email));
+  const us = PR_USUARIOS;
+  return `<div class="prcomp"><b>Compartir este presupuesto con…</b>${ii('prCompartir')}
+    <div class="hint" style="margin:2px 0 0">Aparecen los que tienen el panel de Cash Flow. Al guardar, les aparece en "Compartidos con vos" y ven tus cambios en vivo.</div>
+    <div class="us">${us===null?'<span class="hint">Cargando usuarios…</span>':(!us.length?'<span class="hint">No se pudo leer la lista de usuarios (o no hay otros con este panel).</span>':us.map(u=>`<label><input type="checkbox" data-pruser="${esc(u.id||u.email)}" ${sel.has(u.id||u.email)?'checked':''}> ${esc(u.nombre)}${u.email&&u.nombre!==u.email?' <span class="hint" style="margin:0">'+esc(u.email)+'</span>':''}</label>`).join(''))}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${PERM.editar?`<button class="btn primary" type="button" id="prCompOk">${PR.guardado?'Guardar y compartir':'Guardar y compartir'}</button>`:''}<button class="btn" type="button" id="prCompLink" title="Para mandar por WhatsApp o mail">Copiar link</button><button class="btn" type="button" id="prCompCerrar">Cerrar</button></div></div>`;
+}
+function prVivoHtml(){
+  const r = PR.remoto; if(!r) return '';
+  return `<div class="prvivo"><span><b>${esc(r.por||'Alguien')}</b> guardó cambios en este presupuesto el ${esc(fhm(r.en))} — vos tenés cambios sin guardar, por eso no se actualizó solo.</span><button class="btn" type="button" id="prVivoVer">Ver lo de ${esc(r.por||'la otra persona')} (descarta lo mío)</button><button class="btn" type="button" id="prVivoNo">Seguir con lo mío</button></div>`;
+}
+let _prSyncCorriendo = false;
+async function prSync(){
+  if(!CONECTADO || document.hidden || _prSyncCorriendo) return;
+  _prSyncCorriendo = true;
+  try{
+    const db = await sbLeer(ROW_PRESU).catch(()=>null); if(!db) return;
+    const antes = JSON.stringify(prCompartidos().map(x=>x.k+x.g.en));
+    PRESU_DB = db;
+    let redibujar = JSON.stringify(prCompartidos().map(x=>x.k+x.g.en))!==antes;
+    if(PR._init){
+      const k = prClave(), g = db[k], yo = PR.guardado;
+      if(g && (!yo || (g.en||'')>(yo.en||'')) && !esMioReg(g)){
+        if(!prSucio()){ const ab=PR.cerrados, oc=PR.ocultarPag; cargarGuardado(g); PR.guardado=g; PR._firma=prFirma(); PR.remoto=null; prMarcarVisto(k,g); toast('Actualizado: cambios de '+(g.por||'otra persona')+'.'); redibujar=true; }
+        else if(!PR.remoto || PR.remoto.en!==g.en){ PR.remoto=g; redibujar=true; }
+      }
+    }
+    prBadge();
+    if(redibujar && st.tab==='presu'){
+      const a = document.activeElement, enTab = a && a.closest && a.closest('#tab-presu') && /INPUT|SELECT|TEXTAREA/.test(a.tagName);
+      if(!enTab) renderPresu(); else PR._redibujar = true;
+    }
+  } finally { _prSyncCorriendo = false; }
+}
+setInterval(prSync, 20000);
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) prSync(); });
+document.addEventListener('focusout', ()=>{ if(PR._redibujar && st.tab==='presu'){ setTimeout(()=>{ const a=document.activeElement; if(!(a && a.closest && a.closest('#tab-presu') && /INPUT|SELECT|TEXTAREA/.test(a.tagName))){ PR._redibujar=false; renderPresu(); } },50); } });
 function renderPresu(){
   const el = document.getElementById('tab-presu');
   presuInit();
@@ -2095,7 +2195,7 @@ function renderPresu(){
   const rango = PR.desde===PR.hasta ? fdate(PR.desde) : fdate(PR.desde)+' al '+fdate(PR.hasta);
   const viernes = (()=>{ let f=st.hoy; while(D(f).getUTCDay()!==5) f=addDays(f,1); return f; })();
   const g = PR.guardado;
-  let h = `<div class="prbar">
+  let h = `${prBandejaHtml()}${prVivoHtml()}<div class="prbar">
     <div class="seg" id="prRapido">${[['hoy','Hoy',st.hoy,st.hoy],['man','Mañana',addDays(st.hoy,1),addDays(st.hoy,1)],['vie','Hasta el viernes',st.hoy,viernes],['7','Próximos 7 días',st.hoy,addDays(st.hoy,6)]].map(([k,l,a,b])=>`<button aria-pressed="${PR.desde===a&&PR.hasta===b}" data-a="${a}" data-b="${b}">${l}</button>`).join('')}</div>
     <label class="inline">Desde <input type="date" id="prD" value="${PR.desde}"></label>
     <label class="inline">Hasta <input type="date" id="prH" value="${PR.hasta}"></label>${ii('prPeriodo')}
@@ -2105,9 +2205,11 @@ function renderPresu(){
     <button class="btn" id="prOcPag" type="button" aria-pressed="${PR.ocultarPag}">${PR.ocultarPag?'Mostrar pagados':'Ocultar pagados'}</button>
     <button class="btn" id="prMin" type="button">Volver al mínimo</button>
     <button class="btn" id="prTodo" type="button">Pagar todo lo que vence</button>
+    <button class="btn" id="prComp" type="button" aria-pressed="${PR.compAb}" title="Elegir quién más ve este presupuesto">Compartir con…${(PR.comp||[]).length?' ('+PR.comp.length+')':''}</button>
     ${PERM.editar?`<button class="btn primary" id="prGuardar" type="button">Guardar presupuesto</button>`:''}
   </div>
-  ${g?`<p class="hint" style="margin-top:-6px">Presupuesto guardado por ${esc(g.por||'—')} el ${esc(new Date(g.en).toLocaleString('es-AR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))}.</p>`:''}
+  ${g?`<p class="hint" style="margin-top:-6px">Presupuesto guardado por ${esc(g.por||'—')} el ${esc(new Date(g.en).toLocaleString('es-AR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))}.${(g.comp||[]).length?' Compartido con '+esc(g.comp.map(u=>u.nombre||u.email).join(', '))+(g.compDe&&g.compDe.nombre?' (lo compartió '+esc(g.compDe.nombre)+')':'')+'.':''}${prSucio()?' <b style="color:var(--yellow)">Tenés cambios sin guardar.</b>':''}</p>`:(prSucio()&&(PR.comp||[]).length?`<p class="hint" style="margin-top:-6px"><b style="color:var(--yellow)">Todavía no se guardó: los elegidos lo van a ver cuando toques Guardar.</b></p>`:'')}
+  ${prCompHtml()}
   <div class="prk">
     <div class="k"><div class="t">Tengo${ii('prTengo')}</div><div class="v ${tengo<0?'neg':''}">${millS(tengo)}</div><div class="s">${Math.abs(dispOn-d0)>1?'Saldos del día '+millS(dispOn):'Disponible '+millS(d0)}${cobOn?' + cobros '+millS(cobros):' · sin cobros esperados'}<br>Ef ${chicoS(tgEf)} · Bco ${chicoS(tgBco)}</div></div>
     <div class="k"><div class="t">Atrasado${ii('prAtr')}</div><div class="v neg">${millS(atr)}</div><div class="s">impago antes del ${fdate(PR.desde).slice(0,5)}</div></div>
@@ -2233,17 +2335,33 @@ function renderPresu(){
     if(bg) bg.disabled = true;
     try{
       const db = CONECTADO ? ((await sbLeer(ROW_PRESU).catch(()=>null)) || {}) : {};
-      const reg = {desde:PR.desde, hasta:PR.hasta, emp:st.emp, montos:{}, sel:{}, cuo:JSON.parse(JSON.stringify(PR.cuo)), tengo:{}, tgMonto:{...PR.tgMonto}, tgExtra:PR.tgExtra.map(x=>({...x})), traer:{...PR.traer}, egExtra:PR.egExtra.map(x=>({...x})), pag:JSON.parse(JSON.stringify(PR.pag)), med:{...PR.med}, por:USUARIO.nombre||'', en:new Date().toISOString(),
+      const r0 = db[prClave()];
+      if(r0 && !esMioReg(r0) && (!PR.guardado || (r0.en||'')>(PR.guardado.en||''))){
+        if(!confirm((r0.por||'Otra persona')+' guardó este presupuesto el '+fhm(r0.en)+' y no estás viendo esos cambios.\n\n¿Guardar igual y reemplazarlos con lo tuyo?\n(Cancelar = no guardar; después podés tocar "Abrir" o esperar a que se actualice)')){ if(bg) bg.disabled=false; PR.remoto=r0; PRESU_DB=db; renderPresu(); return false; }
+      }
+      const reg = {desde:PR.desde, hasta:PR.hasta, emp:st.emp, montos:{}, sel:{}, cuo:JSON.parse(JSON.stringify(PR.cuo)), tengo:{}, tgMonto:{...PR.tgMonto}, tgExtra:PR.tgExtra.map(x=>({...x})), traer:{...PR.traer}, egExtra:PR.egExtra.map(x=>({...x})), pag:JSON.parse(JSON.stringify(PR.pag)), med:{...PR.med}, por:USUARIO.nombre||'', porId:USUARIO.id||'', en:new Date().toISOString(),
+        comp:(PR.comp||[]).map(u=>({...u})), compDe:(PR.comp||[]).length?(PR.compDe||(r0&&r0.compDe)||{id:USUARIO.id||'', nombre:USUARIO.nombre||'', email:USUARIO.email||''}):null,
         totales:{tengo, atrasado:atr, vence:per, traido:tra, extras:exAp, minimo:min, apagar:ap, pagado, queda:quedaPag, tengoEf:tgEf, tengoBco:tgBco, apagarEf:apEf, apagarBco:apBco}};
       filasMed.forEach(f=>{ reg.med[f.k] = partir(f.k, f.ap).m; });
       TL.forEach(l=>{ reg.tengo[l.k] = l.on; });
       grupos.forEach(x=>{ reg.sel[x.k] = x.si; if(x.si) reg.montos[x.k] = x.apagar; else if(x.k in PR.montos) reg.montos[x.k] = PR.montos[x.k]; });
       db[prClave()] = reg;
       if(CONECTADO) await sbGuardar(ROW_PRESU, db);
-      PRESU_DB = db; PR.guardado = reg; toast(CONECTADO?(auto?'Pago registrado y presupuesto guardado.':'Presupuesto guardado.'):'Sin conexión: no se guardó.'); renderPresu();
-    }catch(e){ toast('No se pudo guardar: '+e.message); if(bg) bg.disabled=false; }
+      PRESU_DB = db; PR.guardado = reg; PR.compDe = reg.compDe; PR.remoto = null; PR._firma = prFirma(); toast(CONECTADO?(auto?'Pago registrado y presupuesto guardado.':(reg.comp.length?'Presupuesto guardado y compartido con '+reg.comp.map(u=>u.nombre||u.email).join(', ')+'.':'Presupuesto guardado.')):'Sin conexión: no se guardó.'); renderPresu(); return true;
+    }catch(e){ toast('No se pudo guardar: '+e.message); if(bg) bg.disabled=false; return false; }
   };
   if(bg) bg.onclick = ()=>guardar(false);
+  // v16: compartir / en vivo
+  el.querySelectorAll('[data-prabrir]').forEach(b=>b.onclick=()=>prAbrir(b.dataset.prabrir));
+  const bc = el.querySelector('#prComp'); if(bc) bc.onclick = ()=>{ PR.compAb = !PR.compAb; renderPresu(); if(PR.compAb && PR_USUARIOS===null && !USUARIO.local) prCargarUsuarios().then(()=>{ if(PR.compAb && st.tab==='presu') renderPresu(); }); };
+  el.querySelectorAll('input[data-pruser]').forEach(c=>c.onchange=()=>{ const id=c.dataset.pruser, u=(PR_USUARIOS||[]).find(x=>(x.id||x.email)===id); if(!u) return;
+    PR.comp = (PR.comp||[]).filter(x=>(x.id||x.email)!==id); if(c.checked) PR.comp.push({id:u.id, nombre:u.nombre, email:u.email}); renderPresu(); });
+  const bco = el.querySelector('#prCompOk'); if(bco) bco.onclick = async ()=>{ if(!(PR.comp||[]).length && !(PR.guardado&&(PR.guardado.comp||[]).length)){ toast('Tildá al menos una persona.'); return; } const ok = await guardar(false); if(ok){ PR.compAb=false; renderPresu(); } };
+  const bcl = el.querySelector('#prCompLink'); if(bcl) bcl.onclick = async ()=>{ const t = prLink(); try{ await navigator.clipboard.writeText(t); toast('Link copiado. '+(PR.guardado?'':'Acordate de guardar antes de mandarlo.')); }catch(e){ prompt('Copiá este link:', t); } };
+  const bcc = el.querySelector('#prCompCerrar'); if(bcc) bcc.onclick = ()=>{ PR.compAb=false; renderPresu(); };
+  const bvv = el.querySelector('#prVivoVer'); if(bvv) bvv.onclick = ()=>{ const r=PR.remoto; if(!r) return; cargarGuardado(r); PR.guardado=r; PR._firma=prFirma(); PR.remoto=null; prMarcarVisto(prClave(), r); renderPresu(); };
+  const bvn = el.querySelector('#prVivoNo'); if(bvn) bvn.onclick = ()=>{ PR.remoto=null; renderPresu(); };
+  if(PR.guardado) prMarcarVisto(prClave(), PR.guardado); prBadge();
   PR._guardar = guardar;
   // v13: pagado
   el.querySelector('#prOcPag').onclick = ()=>{ PR.ocultarPag = !PR.ocultarPag; renderPresu(); };
@@ -2296,10 +2414,11 @@ function cargarGuardado(g){
   PR.traer = {...(g.traer||{})}; PR.egExtra = (g.egExtra||[]).map(x=>({...x}));
   PR.pag = JSON.parse(JSON.stringify(g.pag||{}));
   PR.med = {...(g.med||{})};
+  PR.comp = (g.comp||[]).map(u=>({...u})); PR.compDe = g.compDe||null;
   if(g.sel) PR.sel = {...g.sel};
   else { PR.sel = {}; Object.entries(PR.montos).forEach(([k,v])=>{ PR.sel[k] = v>0; }); }
 }
-function cambiarRango(){ PR.montos={}; PR.sel={}; PR.cuo={}; PR.tengo={}; PR.tgMonto={}; PR.tgExtra=[]; PR.traer={}; PR.egExtra=[]; PR.pag={}; PR.med={}; const g = PRESU_DB && PRESU_DB[prClave()]; if(g) cargarGuardado(g); PR.guardado=g||null; renderPresu(); }
+function cambiarRango(){ PR.montos={}; PR.sel={}; PR.cuo={}; PR.tengo={}; PR.tgMonto={}; PR.tgExtra=[]; PR.traer={}; PR.egExtra=[]; PR.pag={}; PR.med={}; PR.comp=[]; PR.compDe=null; PR.remoto=null; const g = PRESU_DB && PRESU_DB[prClave()]; if(g) cargarGuardado(g); PR.guardado=g||null; PR._firma=prFirma(); if(g) prMarcarVisto(prClave(), g); renderPresu(); }
 
 /* ---------- Ayuda / instructivo ---------- */
 function renderAyuda(){
@@ -2354,6 +2473,7 @@ function renderAyuda(){
     <li>Lo traído y los extras se guardan con el presupuesto; no cambian la deuda ni Caja y Bancos.</li>
     <li><b>Pagado</b> (última columna): a medida que pagás, tocá <b>Marcar pagado</b>. La fila queda en verde con quién y cuándo, y el presupuesto se guarda solo. Si pagaste menos, corregí el monto y muestra cuánto falta; "deshacer" la vuelve a pendiente. Arriba, <b>Pagado</b> y <b>Queda por pagar</b>; con <b>Ocultar pagados</b> ves solo lo pendiente. No cambia la deuda: eso se actualiza con el Excel.</li>
     <li>Si querés un pago parcial, cambiá el monto de "A pagar" en la fila y los totales se recalculan. <b>Guardar presupuesto</b> lo deja guardado para ese día y empresa.</li>
+    <li><b>Compartir con…</b>: tildá a quién (por ejemplo Samanta) y tocá <b>Guardar y compartir</b>. Le aparece arriba en <b>Compartidos con vos</b> con un número rojo en la solapa y el botón <b>Abrir</b>. Mientras lo tienen abierto se actualiza solo cada 20 segundos con lo último guardado; si tenés cambios sin guardar te avisa en vez de pisarlos. <b>Copiar link</b> da un link directo para WhatsApp o mail.</li>
   </ul>
   <h3>Ordenar tablas</h3>
   <p>Tocá el título de cualquier columna para ordenar de menor a mayor; otra vez, de mayor a menor. En las tablas con grupos (empresa, rubro) se ordena dentro de cada grupo. La grilla del cash flow no se ordena porque va por fechas.</p>
